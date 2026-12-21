@@ -2913,14 +2913,30 @@
           borderWidth: 0
         });
         if (hasWrf) {
+          const wrfTimes = state.localJson.wrf_forecast.times || [];
+          const wrfPrec = state.localJson.wrf_forecast.precipitation || [];
+          const wrfByLocalHour = {};
+          wrfTimes.forEach((tsUtc, i) => {
+            const d = new Date(tsUtc.endsWith('Z') ? tsUtc : `${tsUtc}Z`);
+            if (!Number.isNaN(d.getTime())) {
+              const yyyy = d.getFullYear();
+              const mm = String(d.getMonth() + 1).padStart(2, '0');
+              const dd = String(d.getDate()).padStart(2, '0');
+              const hh = String(d.getHours()).padStart(2, '0');
+              wrfByLocalHour[`${yyyy}-${mm}-${dd}T${hh}:00`] = wrfPrec[i];
+            }
+          });
+          const alignedWrf = times.map(t => (t in wrfByLocalHour ? wrfByLocalHour[t] : null));
+          const hasOverlap = alignedWrf.some(v => typeof v === 'number');
           datasets.push({
             type: 'line',
             label: 'WRF-DMC',
-            data: state.localJson.wrf_forecast.precipitation.slice(0, h),
+            data: hasOverlap ? alignedWrf : wrfPrec.slice(0, h),
             borderColor: '#F59E0B',
             backgroundColor: '#F59E0B',
             borderWidth: 2.5,
             tension: 0.3,
+            spanGaps: true,
             pointRadius: h <= 24 ? 2.5 : 0
           });
         }

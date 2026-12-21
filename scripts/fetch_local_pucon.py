@@ -84,7 +84,7 @@ REDMETEO_TARGETS: Dict[str, Dict[str, Any]] = {
 }
 
 _FLOAT_RE = re.compile(r"[-+]?\d+(?:[.,]\d+)?")
-_REDACT_RE = re.compile(r"([?&](?:usuario|token|api[_-]?key|key)=)[^&\s'\"]+", re.IGNORECASE)
+_REDACT_RE = re.compile(r"((?:[?&]|\b)(?:usuario|token|api[_-]?key|key)=)[^&\s'\"]+", re.IGNORECASE)
 
 
 def redact_secrets(text: str) -> str:
@@ -199,30 +199,79 @@ def fetch_json_safe(
         return None, redact_secrets(str(exc)), ssl_relaxed
 
 
+def _looks_like_ema_record(obj: Any) -> bool:
+    if not isinstance(obj, dict):
+        return False
+    lower_keys = {str(k).lower() for k in obj.keys()}
+    return bool(lower_keys & {"momento", "temperatura", "temperatura02mts", "aguacaida", "aguacaidadelminuto"})
+
+
+def _find_ema_list_recursive(obj: Any, depth: int = 0) -> List[Dict[str, Any]]:
+    if depth > 4:
+        return []
+    if isinstance(obj, list):
+        dicts = [r for r in obj if isinstance(r, dict)]
+        if dicts and any(_looks_like_ema_record(r) for r in dicts[:3]):
+            return dicts
+        for item in obj:
+            found = _find_ema_list_recursive(item, depth + 1)
+            if found:
+                return found
+    elif isinstance(obj, dict):
+        for val in obj.values():
+            found = _find_ema_list_recursive(val, depth + 1)
+            if found:
+                return found
+    return []
+
+
 def extract_records_list(payload: Any) -> List[Dict[str, Any]]:
     if isinstance(payload, list):
         return [r for r in payload if isinstance(r, dict)]
     if not isinstance(payload, dict):
         return []
-    for key in ("datos", "datosRecientes", "datosEstacion", "registros", "observaciones"):
+    for key in (
+        "datos",
+        "datosEstaciones",
+        "datosEstacion",
+        "datosRecientes",
+        "registros",
+        "observaciones",
+        "eMA",
+        "ema",
+        "Cuerpo",
+    ):
         val = payload.get(key)
         if isinstance(val, list) and val:
-            return [r for r in val if isinstance(r, dict)]
+            dicts = [r for r in val if isinstance(r, dict)]
+            if dicts and any(_looks_like_ema_record(r) for r in dicts[:3]):
+                return dicts
         if isinstance(val, dict):
-            nested = val.get("datos") or val.get("registros")
-            if isinstance(nested, list) and nested:
-                return [r for r in nested if isinstance(r, dict)]
-    return []
+            for nested_key in ("datos", "registros", "observaciones", "datosRecientes"):
+                nested = val.get(nested_key)
+                if isinstance(nested, list) and nested:
+                    return [r for r in nested if isinstance(r, dict)]
+            if _looks_like_ema_record(val):
+                return [val]
+    return _find_ema_list_recursive(payload, 0)
 
 
 def parse_dmc_ema_payload(payload: Any, station_meta: Dict[str, Any]) -> Dict[str, Any]:
     """Normaliza la respuesta JSON de getDatosRecientesEma de la DMC."""
     records = extract_records_list(payload)
     if not records:
+        if isinstance(payload, dict):
+            keys_str = ", ".join(str(k) for k in list(payload.keys())[:8])
+            status_val = pick_first(payload, ("status", "estado", "mensaje", "message"))
+            detail = f"keys=[{keys_str}]"
+            if status_val not in (None, ""):
+                detail += f", status={redact_secrets(str(status_val))[:80]}"
+        else:
+            detail = f"tipo={type(payload).__name__}"
         return {
             **station_meta,
             "available": False,
-            "error": "Sin registros recientes en respuesta DMC",
+            "error": redact_secrets(f"Sin registros recientes en respuesta DMC ({detail})"),
         }
 
     # Ordenar cronológicamente si es posible para soportar orden ascendente o descendente
@@ -242,7 +291,12 @@ def parse_dmc_ema_payload(payload: Any, station_meta: Dict[str, Any]) -> Dict[st
         ordered_records = [(None, r) for r in records]
 
     # Buscar metadatos enriquecidos si la DMC los entrega
-    esc = payload.get("escEstacion", {}) if isinstance(payload, dict) else {}
+    esc: Dict[str, Any] = {}
+    if isinstance(payload, dict):
+        for meta_key in ("datosEstaciones", "datosEstacion", "escEstacion"):
+            if isinstance(payload.get(meta_key), dict):
+                esc = payload[meta_key]
+                break
     estacion_name = esc.get("nombreEstacion") or station_meta["name"]
 
     temp_c = parse_number(
@@ -315,8 +369,39 @@ def parse_dmc_ema_payload(payload: Any, station_meta: Dict[str, Any]) -> Dict[st
     }
 
 
+def _classify_wrf_element(elem_meta: Dict[str, Any]) -> Optional[str]:
+    sigla = str(elem_meta.get("sigla") or "").strip().lower()
+    campo = str(elem_meta.get("campo") or "").strip().lower()
+    nombre = str(elem_meta.get("nombre") or "").strip().lower()
+    combined = f"{sigla} {campo} {nombre}"
+
+    # Excluir punto de rocío y dirección de viento
+    if any(x in combined for x in ("rocio", "rocío", "dew")) or sigla == "td":
+        return "dewpoint"
+    if any(x in combined for x in ("direc", "dir_")) or sigla == "dd":
+        return "wind_dir"
+
+    if sigla == "t" or "temperatura" in nombre or campo.startswith("ts_"):
+        return "temperature_2m"
+    if sigla in ("rr", "pp", "pr", "pcp") or any(x in combined for x in ("precipit", "agua ca", "aguacaida", "lluvia", "rain")):
+        return "precipitation"
+    if sigla in ("ff", "vv", "w") or any(x in combined for x in ("viento", "wind", "velocidad", "fuerza")):
+        return "wind_speed_10m"
+    return None
+
+
+def _parse_wrf_entry_time(entry: Dict[str, Any]) -> Optional[dt.datetime]:
+    ts_num = entry.get("timeStamp")
+    if isinstance(ts_num, (int, float)) and ts_num > 1_000_000_000:
+        return dt.datetime.fromtimestamp(float(ts_num), tz=dt.timezone.utc)
+    if isinstance(ts_num, str) and ts_num.strip().isdigit() and int(ts_num.strip()) > 1_000_000_000:
+        return dt.datetime.fromtimestamp(float(ts_num.strip()), tz=dt.timezone.utc)
+    raw_time = pick_first(entry, ("fecha", "momento", "fechaHora", "time", "timeStamp"))
+    return parse_timestamp(raw_time)
+
+
 def parse_dmc_wrf_payload(payload: Any) -> Dict[str, Any]:
-    """Parser defensivo para el JSON WRF-DMC (Producto N° 18 / getDatosModelo)."""
+    """Parser defensivo para el JSON WRF-DMC (getDatosModelo / Producto N° 18)."""
     empty = {
         "available": False,
         "times": [],
@@ -327,6 +412,79 @@ def parse_dmc_wrf_payload(payload: Any) -> Dict[str, Any]:
     if not isinstance(payload, dict):
         return empty
 
+    # 1. Estructura real de MeteoChile getDatosModelo: payload["elementos"] -> valorPronosticado
+    elementos = payload.get("elementos")
+    if isinstance(elementos, list) and elementos:
+        merged: Dict[str, Dict[str, Optional[float]]] = {}
+        cutoff_utc = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=2)
+
+        for block in elementos:
+            if not isinstance(block, dict):
+                continue
+            elem_meta = block.get("elemento")
+            if not isinstance(elem_meta, dict):
+                continue
+            var_key = _classify_wrf_element(elem_meta)
+            if var_key not in ("temperature_2m", "precipitation", "wind_speed_10m"):
+                continue
+
+            # Elegir la corrida pronosticada más reciente (ignorando "elemento" y observados)
+            best_run_entries: List[Tuple[dt.datetime, Optional[float]]] = []
+            best_max_ts: Optional[dt.datetime] = None
+
+            for k, v in block.items():
+                lk = str(k).lower()
+                if lk == "elemento" or "observ" in lk:
+                    continue
+                if not isinstance(v, dict):
+                    continue
+                vp = v.get("valorPronosticado")
+                if not isinstance(vp, list) or not vp:
+                    continue
+
+                run_entries: List[Tuple[dt.datetime, Optional[float]]] = []
+                max_ts: Optional[dt.datetime] = None
+                for entry in vp:
+                    if not isinstance(entry, dict):
+                        continue
+                    ets = _parse_wrf_entry_time(entry)
+                    if ets is None:
+                        continue
+                    val = parse_number(
+                        pick_first(entry, ("valor", "value", "dato")),
+                        allow_kt_to_kmh=(var_key == "wind_speed_10m"),
+                    )
+                    run_entries.append((ets, val))
+                    if max_ts is None or ets > max_ts:
+                        max_ts = ets
+
+                if run_entries and (best_max_ts is None or (max_ts and max_ts > best_max_ts)):
+                    best_max_ts = max_ts
+                    best_run_entries = run_entries
+
+            if not best_run_entries:
+                continue
+
+            # Filtrar desde hace 2 h si existen pasos vigentes; si la corrida es de prueba/histórica conservar todo
+            future_entries = [(t, val) for t, val in best_run_entries if t >= cutoff_utc]
+            chosen = future_entries if len(future_entries) >= 3 else best_run_entries
+
+            for ets, val in chosen:
+                iso_key = ets.strftime("%Y-%m-%dT%H:00")
+                slot = merged.setdefault(iso_key, {})
+                slot[var_key] = val
+
+        if len(merged) >= 3:
+            sorted_keys = sorted(merged.keys())[:72]
+            return {
+                "available": True,
+                "times": sorted_keys,
+                "temperature_2m": [merged[k].get("temperature_2m") for k in sorted_keys],
+                "precipitation": [merged[k].get("precipitation") for k in sorted_keys],
+                "wind_speed_10m": [merged[k].get("wind_speed_10m") for k in sorted_keys],
+            }
+
+    # 2. Respaldo para estructuras planas
     def _collect_series(obj: Any) -> List[Dict[str, Any]]:
         results: List[Dict[str, Any]] = []
         if isinstance(obj, list):
@@ -640,10 +798,11 @@ def main() -> int:
             wrf_note = f"WRF-DMC no disponible: {redact_secrets(wrf_err or 'sin datos')}"
         else:
             wrf_forecast = parse_dmc_wrf_payload(wrf_payload)
+            wrf_keys = ", ".join(str(k) for k in list(wrf_payload.keys())[:8]) if isinstance(wrf_payload, dict) else type(wrf_payload).__name__
             wrf_note = (
                 f"Serie WRF-DMC cargada ({len(wrf_forecast['times'])} pasos)."
                 if wrf_forecast["available"]
-                else "Respuesta WRF-DMC recibida pero sin series horarias reconocibles."
+                else redact_secrets(f"Respuesta WRF-DMC recibida pero sin series horarias reconocibles (keys=[{wrf_keys}]).")
             )
 
     # RedMeteo (opcional)
