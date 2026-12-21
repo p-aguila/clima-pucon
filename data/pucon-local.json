@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
-  "generated_at_utc": null,
-  "status": "awaiting_credentials",
+  "generated_at_utc": "2026-12-21T22:19:17Z",
+  "status": "partial",
   "sources": {
     "dmc_ema": {
-      "configured": false,
+      "configured": true,
       "ok_count": 0,
       "total": 4,
-      "note": "Agrega DMC_USER y DMC_TOKEN en GitHub Secrets para sincronizar estaciones reales."
+      "note": "Credenciales configuradas, pero no se recibieron datos DMC en este ciclo."
     },
     "dmc_wrf": {
-      "configured": false,
+      "configured": true,
       "available": false,
-      "note": "Se habilitará automáticamente junto con las credenciales DMC."
+      "note": "Respuesta WRF-DMC recibida pero sin series horarias reconocibles."
     },
     "redmeteo": {
       "configured": false,
@@ -36,7 +36,8 @@
       "lat": -39.291,
       "lon": -71.917,
       "elevation_m": 268,
-      "available": false
+      "available": false,
+      "error": "Sin registros recientes en respuesta DMC"
     },
     "390028": {
       "code": "390028",
@@ -46,7 +47,8 @@
       "lat": -39.279,
       "lon": -72.226,
       "elevation_m": 393,
-      "available": false
+      "available": false,
+      "error": "Sin registros recientes en respuesta DMC"
     },
     "390046": {
       "code": "390046",
@@ -56,7 +58,8 @@
       "lat": -39.356,
       "lon": -71.768,
       "elevation_m": 444,
-      "available": false
+      "available": false,
+      "error": "Sin registros recientes en respuesta DMC"
     },
     "390941": {
       "code": "390941",
@@ -66,7 +69,8 @@
       "lat": -39.277,
       "lon": -71.976,
       "elevation_m": 230,
-      "available": false
+      "available": false,
+      "error": "Sin registros recientes en respuesta DMC"
     },
     "RMCL0186": {
       "code": "RMCL0186",
