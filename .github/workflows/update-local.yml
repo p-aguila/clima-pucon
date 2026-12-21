@@ -1,0 +1,46 @@
+name: Actualizar Monitoreo Local Pucón
+
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-local-pucon
+  cancel-in-progress: true
+
+jobs:
+  fetch-local:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Consultar estaciones DMC / WRF / RedMeteo
+        env:
+          DMC_USER: ${{ secrets.DMC_USER }}
+          DMC_TOKEN: ${{ secrets.DMC_TOKEN }}
+          DMC_WRF_URL: ${{ secrets.DMC_WRF_URL }}
+          REDMETEO_API_URL: ${{ secrets.REDMETEO_API_URL }}
+          OUTPUT_PATH: data/pucon-local.json
+        run: python scripts/fetch_local_pucon.py
+
+      - name: Guardar cambios en data/pucon-local.json
+        run: |
+          if git diff --quiet data/pucon-local.json && [ -z "$(git ls-files --others --exclude-standard data/pucon-local.json)" ]; then
+            echo "Sin cambios en data/pucon-local.json"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/pucon-local.json
+          git commit -m "Actualizar monitoreo local Pucón (auto)"
+          git push
