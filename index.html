@@ -56,8 +56,8 @@
       }
     };
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" integrity="sha384-ieG+IKD0d/ZPXyCBTMVAbqsQdns8QGJR/e26WMw7M4fkaI/rHcS/YIoi+ah9WGge" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -237,6 +237,15 @@
     <!-- Saved Locations Quick-Chips Bar -->
     <section aria-label="Ubicaciones guardadas" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
       <div id="locationChips" class="flex items-center gap-2"></div>
+      <button
+        id="quickGeoChipBtn"
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-full text-xs font-semibold border border-sky-200 dark:border-sky-700/70 bg-sky-50/90 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/60 active:scale-95 transition shrink-0 whitespace-nowrap"
+        title="Usar tu ubicación actual aproximada (~1 km)"
+      >
+        <i id="quickGeoIcon" data-lucide="locate-fixed" class="w-3.5 h-3.5 shrink-0"></i>
+        <span>Mi ubicación</span>
+      </button>
       <button
         id="addCityChipBtn"
         type="button"
@@ -450,14 +459,20 @@
 
     <!-- Educational Guide: Weather Models -->
     <section class="bg-fjord-card dark:bg-fjord-darkCard rounded-2xl p-4 sm:p-5 border border-fjord-border dark:border-fjord-darkBorder shadow-sm" aria-label="Guía de modelos meteorológicos">
-      <div class="flex items-start gap-2.5 mb-4">
-        <div class="w-8 h-8 rounded-xl bg-sky-100 dark:bg-sky-500/20 flex items-center justify-center shrink-0 mt-0.5">
-          <i data-lucide="book-open" class="w-4 h-4 text-sky-600 dark:text-sky-400"></i>
+      <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 mb-4">
+        <div class="flex items-start gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-sky-100 dark:bg-sky-500/20 flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="book-open" class="w-4 h-4 text-sky-600 dark:text-sky-400"></i>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">Guía de modelos meteorológicos</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Resumen educativo de los 7 modelos globales y su próxima hora estimada de nuevos datos.</p>
+          </div>
         </div>
-        <div>
-          <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">Guía de modelos meteorológicos</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Resumen educativo de los 7 modelos globales que alimentan los gráficos de esta aplicación.</p>
-        </div>
+        <span id="guideLocalTzBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border border-fjord-border dark:border-fjord-darkBorder bg-slate-50 dark:bg-fjord-darkSurface text-slate-600 dark:text-slate-300 shrink-0 self-start">
+          <i data-lucide="clock" class="w-3 h-3 text-sky-600 dark:text-sky-400"></i>
+          <span>Hora local</span>
+        </span>
       </div>
 
       <div id="modelsGuideGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
@@ -524,6 +539,10 @@
           <i id="geoIcon" data-lucide="locate-fixed" class="w-4 h-4"></i>
           <span>Usar mi ubicación actual</span>
         </button>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 flex items-start gap-1.5 leading-snug -mt-2">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5"></i>
+          <span>Privacidad: tus coordenadas se redondean a ~1 km y solo se guardan en tu dispositivo.</span>
+        </p>
         <p id="geoFeedback" class="hidden text-xs rounded-xl px-3 py-2 border"></p>
 
         <!-- Saved Locations -->
@@ -582,6 +601,10 @@
         origin: 'Europa',
         type: 'Físico',
         resolution: '~0.25° (9 km nativo)',
+        metaDomain: 'ecmwf_ifs025',
+        intervalHours: 6,
+        fallbackCyclesUtc: [0, 6, 12, 18],
+        fallbackLagMinutes: 420,
         description: 'Modelo físico del Centro Europeo, ampliamente considerado la referencia global para pronósticos sinópticos y sistemas frontales.',
         strength: 'Precisión a mediano plazo y evolución de frentes.'
       },
@@ -592,6 +615,10 @@
         origin: 'Europa',
         type: 'IA',
         resolution: '~0.25° (~28 km)',
+        metaDomain: 'ecmwf_aifs025_single',
+        intervalHours: 6,
+        fallbackCyclesUtc: [0, 6, 12, 18],
+        fallbackLagMinutes: 390,
         description: 'Modelo de inteligencia artificial del ECMWF entrenado con décadas de reanálisis histórico (ERA5) para estimar el estado futuro de la atmósfera.',
         strength: 'Trayectorias generales y tendencias a 2–5 días.'
       },
@@ -602,6 +629,10 @@
         origin: 'EE. UU.',
         type: 'Físico',
         resolution: '~13–25 km',
+        metaDomain: 'ncep_gfs013',
+        intervalHours: 6,
+        fallbackCyclesUtc: [0, 6, 12, 18],
+        fallbackLagMinutes: 270,
         description: 'Modelo global clásico de la NOAA con actualizaciones frecuentes y cobertura completa del planeta para detectar cambios de patrón.',
         strength: 'Tendencias amplias y consistencia en viento/presión.'
       },
@@ -612,6 +643,10 @@
         origin: 'Alemania',
         type: 'Físico',
         resolution: '~13 km',
+        metaDomain: 'dwd_icon',
+        intervalHours: 6,
+        fallbackCyclesUtc: [0, 6, 12, 18],
+        fallbackLagMinutes: 240,
         description: 'Desarrollado por el servicio meteorológico alemán sobre una malla icosaédrica uniforme que evita distorsiones en latitudes medias y altas.',
         strength: 'Viento, nubosidad y frentes fríos bien definidos.'
       },
@@ -622,6 +657,10 @@
         origin: 'Reino Unido',
         type: 'Físico',
         resolution: '~10 km',
+        metaDomain: 'ukmo_global_deterministic_10km',
+        intervalHours: 6,
+        fallbackCyclesUtc: [0, 6, 12, 18],
+        fallbackLagMinutes: 300,
         description: 'Modelo global del Met Office británico con una de las grillas más finas disponibles abiertamente para todo el mundo.',
         strength: 'Mayor detalle en ráfagas y relieve complejo.'
       },
@@ -632,6 +671,10 @@
         origin: 'Francia',
         type: 'Físico',
         resolution: '~0.25°',
+        metaDomain: 'meteofrance_arpege_world025',
+        intervalHours: 6,
+        fallbackCyclesUtc: [0, 6, 12, 18],
+        fallbackLagMinutes: 270,
         description: 'Modelo global de Météo-France con parametrización física propia que aporta diversidad valiosa frente a otros sistemas globales.',
         strength: 'Contraste independiente de lluvias y temperaturas.'
       },
@@ -642,6 +685,10 @@
         origin: 'Canadá',
         type: 'Físico',
         resolution: '~15 km',
+        metaDomain: 'cmc_gem_gdps',
+        intervalHours: 12,
+        fallbackCyclesUtc: [0, 12],
+        fallbackLagMinutes: 330,
         description: 'Sistema global del Environment and Climate Change Canada, diseñado originalmente para climas fríos y latitudes medias.',
         strength: 'Buen desempeño en frentes fríos y masas polares.'
       }
@@ -733,6 +780,7 @@
         wind_gusts_10m: {}
       },
       currentWeather: null,
+      modelMeta: {},
       lastUpdated: '',
       loading: false,
       theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light'
@@ -1658,13 +1706,169 @@
       tbody.innerHTML = rowsHtml;
     }
 
+    function formatLocalTimeShort(ms) {
+      if (!Number.isFinite(ms)) return '—';
+      const target = new Date(ms);
+      const now = new Date();
+      const timeStr = target.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
+      const sameDay =
+        target.getFullYear() === now.getFullYear() &&
+        target.getMonth() === now.getMonth() &&
+        target.getDate() === now.getDate();
+      if (sameDay) return timeStr;
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const isTomorrow =
+        target.getFullYear() === tomorrow.getFullYear() &&
+        target.getMonth() === tomorrow.getMonth() &&
+        target.getDate() === tomorrow.getDate();
+      if (isTomorrow) return `mañana ${timeStr}`;
+      const dayStr = String(target.getDate()).padStart(2, '0');
+      const monthStr = String(target.getMonth() + 1).padStart(2, '0');
+      return `${dayStr}/${monthStr} ${timeStr}`;
+    }
+
+    function formatUtcCycle(ms) {
+      if (!Number.isFinite(ms)) return '';
+      const d = new Date(ms);
+      return `${String(d.getUTCHours()).padStart(2, '0')} UTC`;
+    }
+
+    function formatCountdown(diffMs) {
+      if (!Number.isFinite(diffMs)) return '';
+      if (diffMs <= 0) return 'publicándose pronto';
+      const totalMinutes = Math.round(diffMs / 60000);
+      if (totalMinutes < 1) return 'en < 1 min';
+      const h = Math.floor(totalMinutes / 60);
+      const m = totalMinutes % 60;
+      if (h === 0) return `en ${m} min`;
+      if (m === 0) return `en ${h} h`;
+      return `en ${h} h ${m} min`;
+    }
+
+    async function fetchModelMetadata() {
+      const tasks = MODELS_GUIDE.map(async (m) => {
+        if (!m.metaDomain) return null;
+        const url = `https://api.open-meteo.com/data/${m.metaDomain}/static/meta.json`;
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const availSec = Number(json.last_run_availability_time);
+        const initSec = Number(json.last_run_initialisation_time);
+        const intervalSec = Number(json.update_interval_seconds) || (m.intervalHours * 3600);
+        if (!Number.isFinite(availSec) || availSec <= 0) return null;
+        return {
+          id: m.id,
+          lastAvailMs: availSec * 1000,
+          lastInitMs: Number.isFinite(initSec) && initSec > 0 ? initSec * 1000 : null,
+          intervalMs: intervalSec * 1000
+        };
+      });
+
+      const results = await Promise.allSettled(tasks);
+      let updated = false;
+      for (const r of results) {
+        if (r.status === 'fulfilled' && r.value) {
+          state.modelMeta[r.value.id] = r.value;
+          updated = true;
+        }
+      }
+      if (updated) {
+        renderModelsGuide();
+        refreshIcons();
+      }
+    }
+
+    function computeModelSchedule(m) {
+      const nowMs = Date.now();
+      const meta = state.modelMeta[m.id];
+      const fallbackIntervalMs = (m.intervalHours || 6) * 3600 * 1000;
+
+      // Usar metadatos reales de Open-Meteo si están vigentes (no obsoletos > 2 ciclos)
+      if (meta && Number.isFinite(meta.lastAvailMs)) {
+        const intervalMs = meta.intervalMs || fallbackIntervalMs;
+        const isStale = (nowMs - meta.lastAvailMs) > (intervalMs * 2.5);
+        if (!isStale) {
+          let nextAvailMs = meta.lastAvailMs + intervalMs;
+          let publishingSoon = false;
+          if (nextAvailMs <= nowMs) {
+            if ((nowMs - nextAvailMs) <= 90 * 60 * 1000) {
+              publishingSoon = true;
+            } else {
+              while (nextAvailMs <= nowMs) {
+                nextAvailMs += intervalMs;
+              }
+            }
+          }
+          return {
+            lastAvailMs: meta.lastAvailMs,
+            lastInitMs: meta.lastInitMs,
+            nextAvailMs,
+            intervalHours: Math.round(intervalMs / 3600000),
+            estimated: false,
+            publishingSoon
+          };
+        }
+      }
+
+      // Respaldo determinista por ciclos UTC + desfase típico de publicación
+      const now = new Date(nowMs);
+      const candidates = [];
+      for (let dayOffset = -2; dayOffset <= 2; dayOffset++) {
+        for (const hourUtc of m.fallbackCyclesUtc) {
+          const initMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + dayOffset, hourUtc, 0, 0);
+          const availMs = initMs + (m.fallbackLagMinutes * 60 * 1000);
+          candidates.push({ initMs, availMs });
+        }
+      }
+      candidates.sort((a, b) => a.availMs - b.availMs);
+
+      let lastCandidate = candidates[0];
+      let nextCandidate = candidates[candidates.length - 1];
+      for (const c of candidates) {
+        if (c.availMs <= nowMs) {
+          lastCandidate = c;
+        } else {
+          nextCandidate = c;
+          break;
+        }
+      }
+
+      return {
+        lastAvailMs: lastCandidate.availMs,
+        lastInitMs: lastCandidate.initMs,
+        nextAvailMs: nextCandidate.availMs,
+        intervalHours: m.intervalHours,
+        estimated: true,
+        publishingSoon: false
+      };
+    }
+
     function renderModelsGuide() {
+      const tzBadge = document.getElementById('guideLocalTzBadge');
+      if (tzBadge) {
+        let tzName = 'tu dispositivo';
+        try {
+          tzName = Intl.DateTimeFormat().resolvedOptions().timeZone || tzName;
+        } catch (e) {}
+        tzBadge.innerHTML = `<i data-lucide="clock" class="w-3 h-3 text-sky-600 dark:text-sky-400 shrink-0"></i><span>Hora local: ${escapeHtml(tzName)}</span>`;
+      }
+
       const grid = document.getElementById('modelsGuideGrid');
+      const nowMs = Date.now();
       grid.innerHTML = MODELS_GUIDE.map(m => {
         const isAI = m.type === 'IA';
         const typeBadge = isAI
           ? 'bg-violet-100 text-violet-800 border-violet-200 dark:bg-violet-500/20 dark:text-violet-200 dark:border-violet-400/30'
           : 'bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-500/15 dark:text-sky-200 dark:border-sky-400/30';
+
+        const sched = computeModelSchedule(m);
+        const lastTimeText = formatLocalTimeShort(sched.lastAvailMs);
+        const cycleText = sched.lastInitMs ? ` (ciclo ${formatUtcCycle(sched.lastInitMs)})` : '';
+        const lastSuffix = sched.estimated ? ' · est.' : cycleText;
+        const nextTimeText = sched.publishingSoon ? 'En cualquier momento' : `~${formatLocalTimeShort(sched.nextAvailMs)}`;
+        const countdownText = sched.publishingSoon
+          ? 'publicándose pronto'
+          : formatCountdown(sched.nextAvailMs - nowMs);
 
         return `
           <article class="rounded-2xl p-3.5 sm:p-4 bg-slate-50/90 dark:bg-fjord-darkSurface/75 border border-fjord-border dark:border-fjord-darkBorder flex flex-col gap-2.5">
@@ -1679,13 +1883,28 @@
             <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-medium text-slate-600 dark:text-slate-300">
               <span class="px-2 py-0.5 rounded-md bg-white dark:bg-fjord-darkCard border border-fjord-border dark:border-fjord-darkBorder">${escapeHtml(m.origin)}</span>
               <span class="px-2 py-0.5 rounded-md bg-white dark:bg-fjord-darkCard border border-fjord-border dark:border-fjord-darkBorder">${escapeHtml(m.resolution)}</span>
+              <span class="px-2 py-0.5 rounded-md bg-white dark:bg-fjord-darkCard border border-fjord-border dark:border-fjord-darkBorder">Cada ${sched.intervalHours} h</span>
             </div>
 
             <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-300 flex-1">
               ${escapeHtml(m.description)}
             </p>
 
-            <div class="pt-2 border-t border-fjord-border/80 dark:border-fjord-darkBorder text-[11px] leading-snug text-slate-700 dark:text-slate-200">
+            <div class="rounded-xl p-2.5 bg-white/85 dark:bg-fjord-darkCard/90 border border-fjord-border/90 dark:border-fjord-darkBorder space-y-1 text-[11px]">
+              <div class="flex items-center justify-between gap-2 text-slate-500 dark:text-slate-400">
+                <span class="inline-flex items-center gap-1 shrink-0">
+                  <i data-lucide="clock" class="w-3 h-3 text-sky-600 dark:text-sky-400"></i>
+                  Última carga
+                </span>
+                <span class="font-medium text-slate-700 dark:text-slate-200 text-right tabular-nums">${escapeHtml(lastTimeText)}${escapeHtml(lastSuffix)}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-500 dark:text-slate-400 shrink-0">Próx. datos</span>
+                <span class="font-semibold text-sky-700 dark:text-sky-300 text-right tabular-nums">${escapeHtml(nextTimeText)} <span class="font-normal text-slate-500 dark:text-slate-400">(${escapeHtml(countdownText)})</span></span>
+              </div>
+            </div>
+
+            <div class="pt-1.5 border-t border-fjord-border/80 dark:border-fjord-darkBorder text-[11px] leading-snug text-slate-700 dark:text-slate-200">
               <span class="font-semibold text-sky-700 dark:text-sky-300">Punto fuerte:</span> ${escapeHtml(m.strength)}
             </div>
           </article>
@@ -1922,45 +2141,140 @@
       el.textContent = text;
     }
 
-    function handleGeolocation() {
+    async function reverseGeocodeLocation(lat, lon) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      try {
+        const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=es`;
+        const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const name = (data.city || data.locality || '').trim() || 'Mi ubicación';
+        const region = [data.principalSubdivision, data.countryName].filter(Boolean).join(', ') || 'Ubicación actual (~1 km)';
+        return {
+          name,
+          region,
+          countryCode: data.countryCode || ''
+        };
+      } catch (e) {
+        return {
+          name: 'Mi ubicación',
+          region: 'Ubicación actual (~1 km)',
+          countryCode: ''
+        };
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    function upsertGpsLocation(locObj) {
+      const idx = state.savedLocations.findIndex(l => l.id === 'gps_current' || l.isGps);
+      if (idx >= 0) {
+        state.savedLocations[idx] = locObj;
+      } else {
+        state.savedLocations.unshift(locObj);
+      }
+      state.activeLocationId = locObj.id;
+      saveLocationsPrefs();
+      if (!document.getElementById('locationModal').classList.contains('hidden')) {
+        closeLocationModal();
+      }
+      fetchLiveForecast();
+    }
+
+    function getGeoErrorMessage(err) {
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPad|iPhone|iPod/.test(ua);
+      if (err && err.code === 1) {
+        if (isIOS) {
+          return 'Permiso de ubicación denegado en iOS. Actívalo en Ajustes → Privacidad y seguridad → Localización → Sitios web de Safari, o busca tu ciudad manualmente.';
+        }
+        return 'Permiso de ubicación denegado. Puedes permitirlo en el ícono del candado de tu navegador o buscar tu ciudad manualmente.';
+      }
+      if (err && err.code === 3) {
+        return 'Tiempo de espera agotado al obtener tu ubicación. En PC asegúrate de tener activos los Servicios de ubicación o busca tu ciudad manualmente.';
+      }
+      return 'No se pudo determinar tu ubicación actual (en PC sin GPS puede requerir Wi-Fi o Servicios de ubicación activos).';
+    }
+
+    function getPositionWithFallback() {
+      return new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          resolve,
+          (err) => {
+            if (err && (err.code === 2 || err.code === 3)) {
+              navigator.geolocation.getCurrentPosition(
+                resolve,
+                reject,
+                { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+              );
+            } else {
+              reject(err);
+            }
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 180000 }
+        );
+      });
+    }
+
+    function setGeoLoadingState(source, isLoading) {
+      const modalBtn = document.getElementById('geoLocateBtn');
+      const modalIcon = document.getElementById('geoIcon');
+      const chipBtn = document.getElementById('quickGeoChipBtn');
+      const chipIcon = document.getElementById('quickGeoIcon');
+
+      if (modalBtn && modalIcon) {
+        modalBtn.disabled = isLoading;
+        modalIcon.classList.toggle('spin', isLoading && source === 'modal');
+      }
+      if (chipBtn && chipIcon) {
+        chipBtn.disabled = isLoading;
+        chipBtn.classList.toggle('opacity-75', isLoading && source === 'chip');
+        chipIcon.classList.toggle('spin', isLoading && source === 'chip');
+      }
+    }
+
+    async function handleGeolocation(source = 'modal') {
       if (!navigator.geolocation) {
-        showGeoFeedback('error', 'Tu navegador no soporta geolocalización.');
+        const msg = 'Tu navegador no soporta geolocalización. Puedes buscar tu ciudad manualmente.';
+        if (source === 'modal') showGeoFeedback('error', msg);
+        else showBanner('warn', msg);
         return;
       }
-      const btn = document.getElementById('geoLocateBtn');
-      const icon = document.getElementById('geoIcon');
-      btn.disabled = true;
-      icon.classList.add('spin');
-      showGeoFeedback('info', 'Obteniendo tu ubicación…');
 
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          btn.disabled = false;
-          icon.classList.remove('spin');
-          const lat = Number(pos.coords.latitude.toFixed(4));
-          const lon = Number(pos.coords.longitude.toFixed(4));
-          addAndSelectLocation({
-            id: `gps_${lat.toFixed(2)}_${lon.toFixed(2)}`,
-            name: 'Mi ubicación',
-            region: 'GPS del dispositivo',
-            lat,
-            lon,
-            countryCode: ''
-          });
-        },
-        (err) => {
-          btn.disabled = false;
-          icon.classList.remove('spin');
-          if (err && err.code === 1) {
-            showGeoFeedback('error', 'Permiso de ubicación denegado. Puedes buscar tu ciudad manualmente arriba.');
-          } else if (err && err.code === 3) {
-            showGeoFeedback('error', 'Tiempo de espera agotado al obtener tu ubicación.');
-          } else {
-            showGeoFeedback('error', 'No se pudo determinar tu ubicación actual.');
-          }
-        },
-        { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
-      );
+      setGeoLoadingState(source, true);
+      if (source === 'modal') {
+        showGeoFeedback('info', 'Obteniendo ubicación aproximada (~1 km)…');
+      }
+
+      try {
+        const pos = await getPositionWithFallback();
+        // Redondeo a 2 decimales (~1 km) para proteger tu privacidad exacta
+        const lat = Number(pos.coords.latitude.toFixed(2));
+        const lon = Number(pos.coords.longitude.toFixed(2));
+        if (source === 'modal') {
+          showGeoFeedback('info', 'Identificando tu comuna o ciudad…');
+        }
+        const place = await reverseGeocodeLocation(lat, lon);
+        upsertGpsLocation({
+          id: 'gps_current',
+          isGps: true,
+          name: place.name,
+          region: place.region,
+          lat,
+          lon,
+          countryCode: place.countryCode
+        });
+      } catch (err) {
+        const msg = getGeoErrorMessage(err);
+        if (source === 'modal') {
+          showGeoFeedback('error', msg);
+        } else {
+          showBanner('warn', msg);
+        }
+      } finally {
+        setGeoLoadingState(source, false);
+      }
     }
 
     // Event Listeners
@@ -1996,6 +2310,7 @@
 
     document.getElementById('refreshBtn').addEventListener('click', () => {
       fetchLiveForecast();
+      fetchModelMetadata();
     });
 
     document.getElementById('toggleAvgBtn').addEventListener('click', () => {
@@ -2030,7 +2345,8 @@
       }, 350);
     });
 
-    document.getElementById('geoLocateBtn').addEventListener('click', handleGeolocation);
+    document.getElementById('quickGeoChipBtn').addEventListener('click', () => handleGeolocation('chip'));
+    document.getElementById('geoLocateBtn').addEventListener('click', () => handleGeolocation('modal'));
 
     document.getElementById('restorePuconBtn').addEventListener('click', () => {
       addAndSelectLocation(DEFAULT_LOCATION);
@@ -2057,6 +2373,12 @@
     renderModelsGuide();
     renderAll();
     fetchLiveForecast();
+    fetchModelMetadata();
+    // Mantener actualizada la cuenta regresiva en la guía educativa
+    setInterval(() => {
+      renderModelsGuide();
+      refreshIcons();
+    }, 60000);
   </script>
 </body>
 </html>
