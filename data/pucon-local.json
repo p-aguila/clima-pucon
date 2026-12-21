@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": null,
+  "status": "awaiting_credentials",
+  "sources": {
+    "dmc_ema": {
+      "configured": false,
+      "ok_count": 0,
+      "total": 4,
+      "note": "Agrega DMC_USER y DMC_TOKEN en GitHub Secrets para sincronizar estaciones reales."
+    },
+    "dmc_wrf": {
+      "configured": false,
+      "available": false,
+      "note": "Se habilitará automáticamente junto con las credenciales DMC."
+    },
+    "redmeteo": {
+      "configured": false,
+      "ok_count": 0,
+      "total": 2,
+      "note": "RedMeteo no configurado (opcional)."
+    }
+  },
+  "alert": {
+    "level": "none",
+    "title": "Esperando sincronización DMC",
+    "summary": "Configura DMC_USER y DMC_TOKEN en GitHub Secrets para activar las alertas con estaciones en tierra.",
+    "source": "pending"
+  },
+  "stations": {
+    "390056": {
+      "code": "390056",
+      "name": "Pucón Aeródromo",
+      "agency": "DMC",
+      "role": "center",
+      "lat": -39.291,
+      "lon": -71.917,
+      "elevation_m": 268,
+      "available": false
+    },
+    "390028": {
+      "code": "390028",
+      "name": "Villarrica",
+      "agency": "DMC",
+      "role": "upstream_west",
+      "lat": -39.279,
+      "lon": -72.226,
+      "elevation_m": 393,
+      "available": false
+    },
+    "390046": {
+      "code": "390046",
+      "name": "Loncoche, Pucón",
+      "agency": "DMC",
+      "role": "east_mountain",
+      "lat": -39.356,
+      "lon": -71.768,
+      "elevation_m": 444,
+      "available": false
+    },
+    "390941": {
+      "code": "390941",
+      "name": "Pucón DGA",
+      "agency": "DGA/DMC",
+      "role": "center_rain",
+      "lat": -39.277,
+      "lon": -71.976,
+      "elevation_m": 230,
+      "available": false
+    },
+    "RMCL0186": {
+      "code": "RMCL0186",
+      "name": "Villarrica - Putue Alto",
+      "agency": "RedMeteo",
+      "role": "upstream_west",
+      "lat": -39.2442,
+      "lon": -72.303,
+      "elevation_m": 250,
+      "available": false
+    },
+    "RMCL0168": {
+      "code": "RMCL0168",
+      "name": "Loncoche",
+      "agency": "RedMeteo",
+      "role": "upstream_sw",
+      "lat": -39.367,
+      "lon": -72.631,
+      "elevation_m": 115,
+      "available": false
+    }
+  },
+  "wrf_forecast": {
+    "available": false,
+    "times": [],
+    "temperature_2m": [],
+    "precipitation": [],
+    "wind_speed_10m": []
+  },
+  "validation": {
+    "available": false,
+    "observed_temp": null,
+    "forecast_temp": null,
+    "temp_bias": null,
+    "observed_rain_6h": null,
+    "forecast_rain_6h": null,
+    "summary": "Sin observación reciente de Pucón Aeródromo (390056) para validar."
+  }
+}
