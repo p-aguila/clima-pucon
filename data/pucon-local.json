@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-21T22:19:17Z",
+  "generated_at_utc": "2026-12-21T22:32:14Z",
   "status": "partial",
   "sources": {
     "dmc_ema": {
@@ -12,7 +12,7 @@
     "dmc_wrf": {
       "configured": true,
       "available": false,
-      "note": "Respuesta WRF-DMC recibida pero sin series horarias reconocibles."
+      "note": "WRF-DMC no disponible: <urlopen error timed out>"
     },
     "redmeteo": {
       "configured": false,
@@ -37,7 +37,7 @@
       "lon": -71.917,
       "elevation_m": 268,
       "available": false,
-      "error": "Sin registros recientes en respuesta DMC"
+      "error": "<urlopen error timed out>"
     },
     "390028": {
       "code": "390028",
@@ -48,7 +48,7 @@
       "lon": -72.226,
       "elevation_m": 393,
       "available": false,
-      "error": "Sin registros recientes en respuesta DMC"
+      "error": "<urlopen error timed out>"
     },
     "390046": {
       "code": "390046",
@@ -59,7 +59,7 @@
       "lon": -71.768,
       "elevation_m": 444,
       "available": false,
-      "error": "Sin registros recientes en respuesta DMC"
+      "error": "<urlopen error timed out>"
     },
     "390941": {
       "code": "390941",
@@ -70,7 +70,7 @@
       "lon": -71.976,
       "elevation_m": 230,
       "available": false,
-      "error": "Sin registros recientes en respuesta DMC"
+      "error": "<urlopen error timed out>"
     },
     "RMCL0186": {
       "code": "RMCL0186",
