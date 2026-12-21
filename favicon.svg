@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Clima Multimodelo">
+  <defs>
+    <linearGradient id="skyBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="52%" stop-color="#0284c7" />
+      <stop offset="100%" stop-color="#0c4a6e" />
+    </linearGradient>
+    <radialGradient id="sunGrad" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="55%" stop-color="#fbbf24" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </radialGradient>
+    <linearGradient id="cloudGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#dbeafe" />
+    </linearGradient>
+    <linearGradient id="dropGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#bae6fd" />
+      <stop offset="100%" stop-color="#38bdf8" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" ry="14" fill="url(#skyBg)" />
+  <circle cx="40" cy="23" r="10.5" fill="#fbbf24" opacity="0.24" />
+  <circle cx="40" cy="23" r="8" fill="url(#sunGrad)" />
+  <path d="M21 41h22a7.5 7.5 0 0 0 1.1-14.92A11 11 0 0 0 23.2 23.2 8.5 8.5 0 0 0 21 41Z" fill="url(#cloudGrad)" />
+  <path d="M23.5 46.2c-.8 1.5-2.2 3.1-2.2 4.3a2.2 2.2 0 0 0 4.4 0c0-1.2-1.4-2.8-2.2-4.3Z" fill="url(#dropGrad)" />
+  <path d="M32 47.6c-.8 1.5-2.2 3.1-2.2 4.3a2.2 2.2 0 0 0 4.4 0c0-1.2-1.4-2.8-2.2-4.3Z" fill="url(#dropGrad)" />
+  <path d="M40.5 46.2c-.8 1.5-2.2 3.1-2.2 4.3a2.2 2.2 0 0 0 4.4 0c0-1.2-1.4-2.8-2.2-4.3Z" fill="url(#dropGrad)" />
+</svg>

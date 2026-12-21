@@ -5,122 +5,352 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Clima Pucón" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-title" content="Clima" />
+  <meta id="metaThemeColor" name="theme-color" content="#EEF4FA" />
   <title>Clima Pucón · Comparador Multimodelo en Vivo</title>
+
+  <!-- Icons & PWA Manifest -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=1" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1" />
+  <link rel="manifest" href="manifest.json?v=1" />
+
+  <!-- No-flash theme bootstrap -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('clima_theme_v1');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var isDark = saved === 'dark' || (saved !== 'light' && prefersDark);
+        if (isDark) {
+          document.documentElement.classList.add('dark');
+        }
+        var meta = document.getElementById('metaThemeColor');
+        if (meta) {
+          meta.setAttribute('content', isDark ? '#0B1120' : '#EEF4FA');
+        }
+      } catch (e) {
+        // Ignorar si localStorage no está disponible
+      }
+    })();
+  </script>
+
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            fjord: {
+              bg: '#EEF4FA',
+              card: '#FFFFFF',
+              border: '#DCE5F0',
+              darkBg: '#0B1120',
+              darkCard: '#111C33',
+              darkSurface: '#172542',
+              darkBorder: '#1E2E4A'
+            }
+          }
+        }
+      }
+    };
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
       -webkit-tap-highlight-color: transparent;
     }
+
+    .safe-top {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .safe-bottom {
+      padding-bottom: calc(2.25rem + env(safe-area-inset-bottom, 0px));
+    }
+
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
+
     .no-scrollbar {
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+
     .spin {
       animation: spin 1s linear infinite;
     }
+
     @keyframes spin {
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
+
+    .skeleton {
+      position: relative;
+      overflow: hidden;
+      background: rgba(148, 163, 184, 0.22);
+      border-radius: 0.5rem;
+    }
+
+    .dark .skeleton {
+      background: rgba(148, 163, 184, 0.16);
+    }
+
+    .skeleton::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      transform: translateX(-100%);
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.35),
+        transparent
+      );
+      animation: shimmer 1.3s infinite;
+    }
+
+    .dark .skeleton::after {
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.08),
+        transparent
+      );
+    }
+
+    @keyframes shimmer {
+      100% {
+        transform: translateX(100%);
+      }
+    }
+
+    .hero-day-clear {
+      background: linear-gradient(135deg, #0284c7 0%, #2563eb 55%, #1d4ed8 100%);
+    }
+    .hero-day-cloudy {
+      background: linear-gradient(135deg, #0369a1 0%, #334155 60%, #1e293b 100%);
+    }
+    .hero-day-rain {
+      background: linear-gradient(135deg, #0c4a6e 0%, #1e40af 55%, #0f172a 100%);
+    }
+    .hero-night {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 48%, #0c4a6e 100%);
+    }
+
+    .dark .hero-day-clear {
+      background: linear-gradient(135deg, #0c4a6e 0%, #1d4ed8 55%, #1e3a8a 100%);
+    }
+    .dark .hero-day-cloudy {
+      background: linear-gradient(135deg, #1e293b 0%, #172554 55%, #0f172a 100%);
+    }
+    .dark .hero-day-rain {
+      background: linear-gradient(135deg, #0b192c 0%, #1e3a8a 58%, #0c4a6e 100%);
+    }
+    .dark .hero-night {
+      background: linear-gradient(135deg, #090f1d 0%, #111c33 50%, #0c4a6e 100%);
+    }
+
+    html {
+      overflow-x: hidden;
+    }
+    body {
+      overflow-x: hidden;
+    }
   </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 pb-10">
+<body class="min-h-screen bg-fjord-bg dark:bg-fjord-darkBg text-slate-900 dark:text-slate-100 safe-bottom transition-colors duration-200">
   <!-- Header -->
-  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-sm">
-    <div class="max-w-5xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center shrink-0">
-          <i data-lucide="cloud-rain" class="w-5 h-5 text-sky-300"></i>
-        </div>
-        <div class="min-w-0">
-          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight truncate">Clima Pucón · Multimodelo</h1>
-          <p class="text-xs text-slate-300 truncate">39.28°S, 71.95°O · <span id="statusText">Cargando Open-Meteo…</span></p>
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-fjord-darkCard/85 backdrop-blur-md border-b border-fjord-border dark:border-fjord-darkBorder shadow-sm safe-top">
+    <div class="max-w-5xl mx-auto px-3.5 sm:px-4 py-2.5 sm:py-3 flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between md:gap-4">
+      <!-- Row 1: Location button + Theme / Refresh -->
+      <div class="flex items-center justify-between gap-2 min-w-0 flex-1">
+        <button
+          id="openLocationModalBtn"
+          type="button"
+          class="flex items-center gap-2.5 min-w-0 flex-1 text-left rounded-xl p-1 -ml-1 hover:bg-slate-100/80 dark:hover:bg-fjord-darkSurface/80 transition focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+          aria-label="Cambiar ubicación geográfica"
+        >
+          <img
+            src="favicon.svg?v=1"
+            alt="Logo Clima"
+            class="w-9 h-9 rounded-xl shadow-sm shrink-0 border border-sky-200/60 dark:border-sky-500/30"
+          />
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1 min-w-0">
+              <h1 id="headerCityTitle" class="text-sm sm:text-base font-bold tracking-tight leading-tight text-slate-900 dark:text-slate-100 truncate">Pucón</h1>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0"></i>
+            </div>
+            <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate leading-tight mt-0.5">
+              <span id="headerCoords">39.28°S, 71.95°O</span> · <span id="statusText">Cargando Open-Meteo…</span>
+            </p>
+          </div>
+        </button>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            id="themeToggleBtn"
+            type="button"
+            class="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-fjord-border dark:border-fjord-darkBorder bg-slate-50 dark:bg-fjord-darkSurface text-slate-700 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition"
+            aria-label="Cambiar modo claro u oscuro"
+            title="Cambiar tema"
+          >
+            <i data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+
+          <button
+            id="refreshBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 h-10 w-10 sm:w-auto sm:px-3.5 rounded-xl bg-sky-600 hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400 active:scale-95 text-white text-xs font-semibold transition shadow-sm"
+            aria-label="Actualizar pronóstico"
+            title="Actualizar pronóstico"
+          >
+            <i id="refreshIcon" data-lucide="refresh-cw" class="w-4 h-4 shrink-0"></i>
+            <span class="hidden sm:inline whitespace-nowrap">Actualizar</span>
+          </button>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <div class="inline-flex rounded-xl bg-slate-800 p-1 border border-slate-700" role="group" aria-label="Horizonte">
-          <button type="button" data-horizon="24" class="horizon-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-sky-500 text-white transition">24 h</button>
-          <button type="button" data-horizon="48" class="horizon-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg text-slate-300 hover:text-white transition">48 h</button>
-          <button type="button" data-horizon="72" class="horizon-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg text-slate-300 hover:text-white transition">72 h</button>
-        </div>
-
-        <button id="refreshBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-white text-xs font-semibold transition shadow-sm min-h-[36px]">
-          <i id="refreshIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-          <span>Actualizar</span>
-        </button>
+      <!-- Row 2 (mobile full-width grid) / inline on desktop: Horizon segmented control -->
+      <div
+        class="grid grid-cols-4 md:inline-flex w-full md:w-auto rounded-xl bg-slate-200/75 dark:bg-fjord-darkBg/90 p-1 border border-fjord-border dark:border-fjord-darkBorder shrink-0 gap-1"
+        role="group"
+        aria-label="Horizonte temporal"
+      >
+        <button type="button" data-horizon="12" class="horizon-btn min-h-[36px] px-2.5 md:px-3 text-xs font-semibold rounded-lg text-center whitespace-nowrap transition">12 h</button>
+        <button type="button" data-horizon="24" class="horizon-btn min-h-[36px] px-2.5 md:px-3 text-xs font-semibold rounded-lg text-center whitespace-nowrap transition">24 h</button>
+        <button type="button" data-horizon="48" class="horizon-btn min-h-[36px] px-2.5 md:px-3 text-xs font-semibold rounded-lg text-center whitespace-nowrap transition">48 h</button>
+        <button type="button" data-horizon="72" class="horizon-btn min-h-[36px] px-2.5 md:px-3 text-xs font-semibold rounded-lg text-center whitespace-nowrap transition">72 h</button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto px-4 pt-4 space-y-4">
+  <main class="max-w-5xl mx-auto px-3.5 sm:px-4 pt-3.5 space-y-4">
+    <!-- Saved Locations Quick-Chips Bar -->
+    <section aria-label="Ubicaciones guardadas" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+      <div id="locationChips" class="flex items-center gap-2"></div>
+      <button
+        id="addCityChipBtn"
+        type="button"
+        class="inline-flex items-center gap-1 px-3 py-1.5 min-h-[34px] rounded-full text-xs font-semibold border border-dashed border-sky-400/70 dark:border-sky-500/60 bg-white/70 dark:bg-fjord-darkCard/70 text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-fjord-darkSurface transition shrink-0 whitespace-nowrap"
+      >
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+        <span>Ciudad</span>
+      </button>
+    </section>
+
     <!-- Status / Fallback Banner -->
-    <div id="bannerBox" class="hidden rounded-2xl px-4 py-3 text-xs sm:text-sm flex items-start gap-2.5 border">
+    <div id="bannerBox" class="hidden rounded-2xl px-4 py-3 text-xs sm:text-sm flex items-start gap-2.5 border shadow-sm">
       <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
       <div class="flex-1">
         <p id="bannerMessage" class="font-medium"></p>
       </div>
     </div>
 
+    <!-- Hero Current Weather Card -->
+    <section id="heroCard" class="hero-day-clear text-white rounded-3xl p-4 sm:p-6 shadow-sm border border-white/15 relative overflow-hidden" aria-label="Clima actual">
+      <!-- Subtle decorative glow -->
+      <div class="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full bg-white/10 blur-2xl"></div>
+      <div class="pointer-events-none absolute -bottom-20 -left-10 w-44 h-44 rounded-full bg-sky-300/15 blur-2xl"></div>
+
+      <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex items-center gap-3.5 sm:gap-4 min-w-0">
+          <div id="heroWeatherIconWrap" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shrink-0">
+            <i data-lucide="cloud-sun" class="w-8 h-8 sm:w-9 sm:h-9 text-amber-200"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-baseline gap-2.5 flex-wrap">
+              <p id="heroTemp" class="text-4xl sm:text-5xl font-extrabold tracking-tight tabular-nums leading-none">—</p>
+              <span id="heroCondition" class="text-sm sm:text-base font-semibold text-white/95 truncate">Cargando…</span>
+            </div>
+            <p id="heroLocationMeta" class="text-xs sm:text-sm text-sky-100/90 mt-1.5 truncate">Pucón · La Araucanía, Chile</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 w-full sm:w-auto shrink-0">
+          <div class="rounded-2xl bg-white/12 backdrop-blur-sm border border-white/15 px-3 py-2 text-center sm:text-left">
+            <p class="text-[10px] sm:text-[11px] uppercase tracking-wider text-sky-100/80 font-medium">Sensación</p>
+            <p id="heroFeels" class="text-sm sm:text-base font-bold tabular-nums mt-0.5">—</p>
+          </div>
+          <div class="rounded-2xl bg-white/12 backdrop-blur-sm border border-white/15 px-3 py-2 text-center sm:text-left">
+            <p class="text-[10px] sm:text-[11px] uppercase tracking-wider text-sky-100/80 font-medium">Humedad</p>
+            <p id="heroHumidity" class="text-sm sm:text-base font-bold tabular-nums mt-0.5">—</p>
+          </div>
+          <div class="rounded-2xl bg-white/12 backdrop-blur-sm border border-white/15 px-3 py-2 text-center sm:text-left">
+            <p class="text-[10px] sm:text-[11px] uppercase tracking-wider text-sky-100/80 font-medium">Viento</p>
+            <p id="heroWind" class="text-sm sm:text-base font-bold tabular-nums mt-0.5">—</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading Skeleton overlay inside Hero -->
+      <div id="heroSkeleton" class="hidden mt-3 flex items-center gap-2 text-xs text-sky-100/85">
+        <span class="inline-block w-24 h-3 rounded-full bg-white/25 animate-pulse"></span>
+        <span>Actualizando observación actual…</span>
+      </div>
+    </section>
+
     <!-- KPI Cards -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Resumen multimodelo">
-      <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-xs">
-        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+      <div class="bg-fjord-card dark:bg-fjord-darkCard rounded-2xl p-3.5 sm:p-4 border border-fjord-border dark:border-fjord-darkBorder shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
           <span>Temp. ahora</span>
-          <i data-lucide="thermometer" class="w-4 h-4 text-rose-500"></i>
+          <i data-lucide="thermometer" class="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0"></i>
         </div>
-        <p id="kpiTempNow" class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900">—</p>
-        <p id="kpiTempRange" class="mt-0.5 text-xs text-slate-500">Rango: —</p>
+        <p id="kpiTempNow" class="mt-1.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">—</p>
+        <p id="kpiTempRange" class="mt-0.5 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">Rango: —</p>
       </div>
 
-      <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-xs">
-        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+      <div class="bg-fjord-card dark:bg-fjord-darkCard rounded-2xl p-3.5 sm:p-4 border border-fjord-border dark:border-fjord-darkBorder shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
           <span id="kpiRainLabel">Lluvia 24 h</span>
-          <i data-lucide="droplets" class="w-4 h-4 text-sky-500"></i>
+          <i data-lucide="droplets" class="w-4 h-4 text-sky-500 dark:text-sky-400 shrink-0"></i>
         </div>
-        <p id="kpiRainAvg" class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900">—</p>
-        <p id="kpiRainSpread" class="mt-0.5 text-xs text-slate-500">Entre modelos: —</p>
+        <p id="kpiRainAvg" class="mt-1.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">—</p>
+        <p id="kpiRainSpread" class="mt-0.5 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">Entre modelos: —</p>
       </div>
 
-      <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-xs">
-        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+      <div class="bg-fjord-card dark:bg-fjord-darkCard rounded-2xl p-3.5 sm:p-4 border border-fjord-border dark:border-fjord-darkBorder shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
           <span>Ráfaga máx.</span>
-          <i data-lucide="wind" class="w-4 h-4 text-amber-500"></i>
+          <i data-lucide="wind" class="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0"></i>
         </div>
-        <p id="kpiGustMax" class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900">—</p>
-        <p id="kpiGustMeta" class="mt-0.5 text-xs text-slate-500">Modelo: —</p>
+        <p id="kpiGustMax" class="mt-1.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">—</p>
+        <p id="kpiGustMeta" class="mt-0.5 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">Modelo: —</p>
       </div>
 
-      <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-xs">
-        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+      <div class="bg-fjord-card dark:bg-fjord-darkCard rounded-2xl p-3.5 sm:p-4 border border-fjord-border dark:border-fjord-darkBorder shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
           <span>Consenso</span>
-          <i data-lucide="git-compare" class="w-4 h-4 text-emerald-600"></i>
+          <i data-lucide="git-compare" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0"></i>
         </div>
-        <p id="kpiSpread" class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900">—</p>
-        <p id="kpiSpreadNote" class="mt-0.5 text-xs text-slate-500">Dispersión térmica</p>
+        <p id="kpiSpread" class="mt-1.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">—</p>
+        <p id="kpiSpreadNote" class="mt-0.5 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">Dispersión térmica</p>
       </div>
     </section>
 
     <!-- Model Selector Pills -->
-    <section class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-xs">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Modelos activos (toca para activar/ocultar)</h2>
-        <div class="flex items-center gap-2">
-          <button id="toggleAvgBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-900 bg-slate-900 text-white transition">
+    <section class="bg-fjord-card dark:bg-fjord-darkCard rounded-2xl p-3.5 sm:p-4 border border-fjord-border dark:border-fjord-darkBorder shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          Modelos activos (toca para activar u ocultar)
+        </h2>
+        <div class="grid grid-cols-3 sm:inline-flex items-center gap-1.5 w-full sm:w-auto">
+          <button id="toggleAvgBtn" type="button" class="min-h-[34px] px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition text-center whitespace-nowrap">
             Promedio: ON
           </button>
-          <button id="selectAllBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-600 hover:bg-slate-100 transition">
+          <button id="toggleBandBtn" type="button" class="min-h-[34px] px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition text-center whitespace-nowrap">
+            Banda: ON
+          </button>
+          <button id="selectAllBtn" type="button" class="min-h-[34px] px-2.5 py-1.5 rounded-lg text-xs font-medium border border-fjord-border dark:border-fjord-darkBorder bg-slate-50 dark:bg-fjord-darkSurface text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition text-center whitespace-nowrap">
             Todos
           </button>
         </div>
@@ -129,31 +359,31 @@
     </section>
 
     <!-- Main Interactive Chart -->
-    <section class="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-xs">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div>
-          <h2 id="mainChartTitle" class="text-sm sm:text-base font-bold text-slate-900">Temperatura por hora (°C)</h2>
-          <p id="mainChartSubtitle" class="text-xs text-slate-500">Comparación directa de curvas horarias en Pucón</p>
+    <section class="bg-fjord-card dark:bg-fjord-darkCard rounded-2xl p-3.5 sm:p-5 border border-fjord-border dark:border-fjord-darkBorder shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <div class="min-w-0">
+          <h2 id="mainChartTitle" class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">Temperatura por hora (°C)</h2>
+          <p id="mainChartSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Comparación directa de curvas horarias</p>
         </div>
-        <div class="flex gap-1.5 overflow-x-auto no-scrollbar max-w-full" role="tablist" aria-label="Variable meteorológica">
-          <button type="button" data-var="temperature_2m" class="var-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white shrink-0 transition">Temp. °C</button>
-          <button type="button" data-var="precipitation" class="var-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition">Lluvia mm</button>
-          <button type="button" data-var="wind_speed_10m" class="var-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition">Viento</button>
-          <button type="button" data-var="wind_gusts_10m" class="var-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition">Ráfagas</button>
+        <div class="grid grid-cols-2 sm:inline-flex gap-1.5 w-full sm:w-auto" role="tablist" aria-label="Variable meteorológica">
+          <button type="button" data-var="temperature_2m" class="var-tab min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold text-center whitespace-nowrap transition">Temp. °C</button>
+          <button type="button" data-var="precipitation" class="var-tab min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold text-center whitespace-nowrap transition">Lluvia mm</button>
+          <button type="button" data-var="wind_speed_10m" class="var-tab min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold text-center whitespace-nowrap transition">Viento</button>
+          <button type="button" data-var="wind_gusts_10m" class="var-tab min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold text-center whitespace-nowrap transition">Ráfagas</button>
         </div>
       </div>
 
-      <div class="relative h-72 sm:h-80 w-full">
+      <div id="mainChartWrapper" class="relative h-72 sm:h-80 w-full">
         <canvas id="mainChart"></canvas>
       </div>
     </section>
 
     <!-- Secondary Chart: Total Precipitation by Model -->
-    <section class="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-xs">
+    <section class="bg-fjord-card dark:bg-fjord-darkCard rounded-2xl p-3.5 sm:p-5 border border-fjord-border dark:border-fjord-darkBorder shadow-sm">
       <div class="flex items-center justify-between gap-2 mb-3">
         <div>
-          <h2 id="rainChartTitle" class="text-sm sm:text-base font-bold text-slate-900">Lluvia acumulada por modelo (24 h)</h2>
-          <p class="text-xs text-slate-500">Suma total proyectada en milímetros para el horizonte elegido</p>
+          <h2 id="rainChartTitle" class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">Lluvia acumulada por modelo (24 h)</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Suma total proyectada en milímetros para el horizonte elegido</p>
         </div>
       </div>
       <div class="relative h-56 sm:h-64 w-full">
@@ -162,13 +392,13 @@
     </section>
 
     <!-- Hourly Comparison Table -->
-    <section class="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-xs">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div>
-          <h2 id="tableTitle" class="text-sm sm:text-base font-bold text-slate-900">Detalle hora a hora · Temperatura (°C)</h2>
-          <p class="text-xs text-slate-500">Desliza horizontalmente en iPhone para ver todos los modelos</p>
+    <section class="bg-fjord-card dark:bg-fjord-darkCard rounded-2xl p-3.5 sm:p-5 border border-fjord-border dark:border-fjord-darkBorder shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2.5 mb-3">
+        <div class="min-w-0">
+          <h2 id="tableTitle" class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">Detalle hora a hora · Temperatura (°C)</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Desliza horizontalmente en móvil para ver todos los modelos</p>
         </div>
-        <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
+        <button id="exportCsvBtn" type="button" class="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl border border-fjord-border dark:border-fjord-darkBorder bg-slate-50 dark:bg-fjord-darkSurface hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition shrink-0">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
           <span>Exportar CSV</span>
         </button>
@@ -176,67 +406,245 @@
 
       <div class="overflow-x-auto -mx-3.5 sm:mx-0 px-3.5 sm:px-0">
         <table class="w-full text-xs text-left border-collapse">
-          <thead id="tableHead" class="bg-slate-100 text-slate-600 uppercase text-[11px]"></thead>
-          <tbody id="tableBody" class="divide-y divide-slate-100"></tbody>
+          <thead id="tableHead" class="bg-slate-100 dark:bg-fjord-darkSurface text-slate-600 dark:text-slate-300 uppercase text-[11px]"></thead>
+          <tbody id="tableBody" class="divide-y divide-slate-100 dark:divide-fjord-darkBorder"></tbody>
         </table>
       </div>
     </section>
 
     <!-- Chilean Regional Models Links -->
-    <section class="bg-slate-900 text-slate-100 rounded-2xl p-4 sm:p-5">
+    <section class="bg-fjord-card dark:bg-fjord-darkCard rounded-2xl p-4 sm:p-5 border border-fjord-border dark:border-fjord-darkBorder shadow-sm">
       <div class="flex items-center gap-2 mb-2">
-        <i data-lucide="map" class="w-4 h-4 text-sky-400"></i>
-        <h2 class="text-sm font-bold">Modelos regionales de alta resolución (Chile / Cono Sur)</h2>
+        <div class="w-7 h-7 rounded-lg bg-sky-100 dark:bg-sky-500/20 flex items-center justify-center shrink-0">
+          <i data-lucide="map" class="w-4 h-4 text-sky-600 dark:text-sky-400"></i>
+        </div>
+        <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">Modelos regionales de alta resolución (Chile / Cono Sur)</h2>
       </div>
-      <p class="text-xs text-slate-300 mb-3">Estos modelos WRF locales no tienen API abierta en Open-Meteo, pero complementan muy bien a los 7 globales para la precordillera de Pucón:</p>
+      <p class="text-xs text-slate-600 dark:text-slate-400 mb-3">
+        Estos modelos WRF locales no tienen API abierta en Open-Meteo, pero complementan muy bien a los 7 globales para la precordillera y zonas costeras de Chile:
+      </p>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-        <a href="https://pronosticosmn.cr2.cl/chile/" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
-          <div>
-            <p class="font-semibold text-white">WRF-SMN 4 km (CR2)</p>
-            <p class="text-slate-400 text-[11px]">Mapa interactivo e isoterma 0 °C</p>
+        <a href="https://pronosticosmn.cr2.cl/chile/" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-fjord-darkSurface hover:bg-sky-50 dark:hover:bg-slate-800 border border-fjord-border dark:border-fjord-darkBorder transition group">
+          <div class="min-w-0">
+            <p class="font-semibold text-slate-900 dark:text-slate-100 group-hover:text-sky-700 dark:group-hover:text-sky-300 truncate">WRF-SMN 4 km (CR2)</p>
+            <p class="text-slate-500 dark:text-slate-400 text-[11px]">Mapa interactivo e isoterma 0 °C</p>
           </div>
-          <i data-lucide="external-link" class="w-4 h-4 text-sky-400 shrink-0"></i>
+          <i data-lucide="external-link" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0"></i>
         </a>
-        <a href="https://climatologia.meteochile.gob.cl/application/index/menuTematicoModeloSatelite" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
-          <div>
-            <p class="font-semibold text-white">WRF-DMC (MeteoChile)</p>
-            <p class="text-slate-400 text-[11px]">Meteogramas oficiales a 5 días</p>
+        <a href="https://climatologia.meteochile.gob.cl/application/index/menuTematicoModeloSatelite" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-fjord-darkSurface hover:bg-sky-50 dark:hover:bg-slate-800 border border-fjord-border dark:border-fjord-darkBorder transition group">
+          <div class="min-w-0">
+            <p class="font-semibold text-slate-900 dark:text-slate-100 group-hover:text-sky-700 dark:group-hover:text-sky-300 truncate">WRF-DMC (MeteoChile)</p>
+            <p class="text-slate-500 dark:text-slate-400 text-[11px]">Meteogramas oficiales a 5 días</p>
           </div>
-          <i data-lucide="external-link" class="w-4 h-4 text-sky-400 shrink-0"></i>
+          <i data-lucide="external-link" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0"></i>
         </a>
-        <a href="https://meteoarmada.directemar.cl/meteo/site/edic/base/port/Modelo.html" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
-          <div>
-            <p class="font-semibold text-white">WRF MeteoArmada</p>
-            <p class="text-slate-400 text-[11px]">Presión, lluvia y viento zona sur</p>
+        <a href="https://meteoarmada.directemar.cl/meteo/site/edic/base/port/Modelo.html" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-fjord-darkSurface hover:bg-sky-50 dark:hover:bg-slate-800 border border-fjord-border dark:border-fjord-darkBorder transition group">
+          <div class="min-w-0">
+            <p class="font-semibold text-slate-900 dark:text-slate-100 group-hover:text-sky-700 dark:group-hover:text-sky-300 truncate">WRF MeteoArmada</p>
+            <p class="text-slate-500 dark:text-slate-400 text-[11px]">Presión, lluvia y viento zona sur</p>
           </div>
-          <i data-lucide="external-link" class="w-4 h-4 text-sky-400 shrink-0"></i>
+          <i data-lucide="external-link" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0"></i>
         </a>
       </div>
     </section>
 
-    <footer class="text-center text-[11px] text-slate-400 pt-1">
+    <!-- Educational Guide: Weather Models -->
+    <section class="bg-fjord-card dark:bg-fjord-darkCard rounded-2xl p-4 sm:p-5 border border-fjord-border dark:border-fjord-darkBorder shadow-sm" aria-label="Guía de modelos meteorológicos">
+      <div class="flex items-start gap-2.5 mb-4">
+        <div class="w-8 h-8 rounded-xl bg-sky-100 dark:bg-sky-500/20 flex items-center justify-center shrink-0 mt-0.5">
+          <i data-lucide="book-open" class="w-4 h-4 text-sky-600 dark:text-sky-400"></i>
+        </div>
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">Guía de modelos meteorológicos</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Resumen educativo de los 7 modelos globales que alimentan los gráficos de esta aplicación.</p>
+        </div>
+      </div>
+
+      <div id="modelsGuideGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+      <!-- Educational Interpretation Note -->
+      <div class="mt-4 rounded-2xl p-3.5 sm:p-4 bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200/80 dark:border-sky-800/60 flex items-start gap-3">
+        <div class="w-7 h-7 rounded-lg bg-sky-500/15 dark:bg-sky-400/20 flex items-center justify-center shrink-0 mt-0.5">
+          <i data-lucide="info" class="w-4 h-4 text-sky-700 dark:text-sky-300"></i>
+        </div>
+        <div class="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+          <p class="font-bold text-slate-900 dark:text-sky-100 mb-1">¿Cómo interpretar el consenso multimodelo?</p>
+          <p>
+            Ningún modelo por sí solo acierta siempre. La línea punteada de <strong>Promedio</strong> resume la tendencia más probable entre los modelos activos, mientras que la <strong>banda sombreada (mín–máx)</strong> muestra su nivel de desacuerdo: cuando la banda es estrecha hay alta confianza; cuando se abre, conviene prepararse para todo el rango proyectado.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <footer id="appFooter" class="text-center text-[11px] text-slate-500 dark:text-slate-400 pt-1 pb-2 leading-relaxed">
       Datos meteorológicos abiertos provistos en tiempo real por Open-Meteo (licencia CC BY 4.0) · Coordenadas de Pucón (-39.2822, -71.9543).
     </footer>
   </main>
 
+  <!-- Location Manager Modal -->
+  <div id="locationModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="locationModalTitle">
+    <div id="locationModalBackdrop" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"></div>
+    <div class="relative z-10 w-full sm:max-w-md max-h-[88vh] flex flex-col bg-fjord-card dark:bg-fjord-darkCard border border-fjord-border dark:border-fjord-darkBorder rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-fjord-border dark:border-fjord-darkBorder">
+        <div class="flex items-center gap-2">
+          <i data-lucide="map-pin" class="w-4 h-4 text-sky-600 dark:text-sky-400"></i>
+          <h2 id="locationModalTitle" class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">Gestionar ubicaciones</h2>
+        </div>
+        <button id="closeLocationModalBtn" type="button" class="w-9 h-9 rounded-xl inline-flex items-center justify-center text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-fjord-darkSurface transition" aria-label="Cerrar">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+        <!-- Search Input -->
+        <div class="space-y-2">
+          <label for="citySearchInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Buscar ciudad o localidad</label>
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              id="citySearchInput"
+              type="search"
+              placeholder="Ej: Santiago, Valdivia, Bariloche, Madrid…"
+              autocomplete="off"
+              class="w-full h-10 pl-9 pr-3 rounded-xl border border-fjord-border dark:border-fjord-darkBorder bg-slate-50 dark:bg-fjord-darkSurface text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/50"
+            />
+          </div>
+          <div id="searchStatus" class="text-[11px] text-slate-500 dark:text-slate-400 hidden"></div>
+          <div id="searchResults" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Geolocation Button -->
+        <button
+          id="geoLocateBtn"
+          type="button"
+          class="w-full inline-flex items-center justify-center gap-2 min-h-[42px] px-3 py-2 rounded-xl border border-sky-200 dark:border-sky-800/70 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-sky-700 dark:text-sky-300 text-xs font-semibold transition"
+        >
+          <i id="geoIcon" data-lucide="locate-fixed" class="w-4 h-4"></i>
+          <span>Usar mi ubicación actual</span>
+        </button>
+        <p id="geoFeedback" class="hidden text-xs rounded-xl px-3 py-2 border"></p>
+
+        <!-- Saved Locations -->
+        <div class="space-y-2 pt-1 border-t border-fjord-border dark:border-fjord-darkBorder">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ubicaciones guardadas</h3>
+            <button id="restorePuconBtn" type="button" class="hidden text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline">
+              Restaurar Pucón
+            </button>
+          </div>
+          <div id="savedLocationsList" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const PUCON_LAT = -39.2822;
-    const PUCON_LON = -71.9543;
-    const TIMEZONE = 'America/Santiago';
+    const DEFAULT_LOCATION = {
+      id: 'pucon',
+      name: 'Pucón',
+      region: 'La Araucanía, Chile',
+      lat: -39.2822,
+      lon: -71.9543,
+      countryCode: 'CL'
+    };
+
+    const STORAGE_KEYS = {
+      theme: 'clima_theme_v1',
+      models: 'pucon_models_v1',
+      locations: 'clima_locations_v1',
+      activeLocation: 'clima_active_loc_v1',
+      showAvg: 'clima_show_avg_v1',
+      showBand: 'clima_show_band_v1'
+    };
 
     const LIVE_MODELS = [
-      { id: 'ecmwf_ifs025', label: 'ECMWF IFS', color: '#2563eb' },
-      { id: 'ecmwf_aifs025_single', label: 'AIFS (IA)', color: '#7c3aed' },
-      { id: 'gfs_seamless', label: 'NOAA GFS', color: '#dc2626' },
-      { id: 'icon_global', label: 'DWD ICON', color: '#059669' },
-      { id: 'ukmo_global_deterministic_10km', label: 'UKMO 10km', color: '#d97706' },
-      { id: 'meteofrance_arpege_world025', label: 'ARPEGE', color: '#db2777' },
-      { id: 'gem_global', label: 'GEM Canadá', color: '#0891b2' }
+      { id: 'ecmwf_ifs025', label: 'ECMWF IFS', color: '#3B82F6' },
+      { id: 'ecmwf_aifs025_single', label: 'AIFS (IA)', color: '#8B5CF6' },
+      { id: 'gfs_seamless', label: 'NOAA GFS', color: '#EF4444' },
+      { id: 'icon_global', label: 'DWD ICON', color: '#10B981' },
+      { id: 'ukmo_global_deterministic_10km', label: 'UKMO 10km', color: '#F59E0B' },
+      { id: 'meteofrance_arpege_world025', label: 'ARPEGE', color: '#EC4899' },
+      { id: 'gem_global', label: 'GEM Canadá', color: '#06B6D4' }
     ];
 
     const FALLBACK_MODELS = [
-      { id: 'ecmwf_ifs025', label: 'ECMWF (Meteored)', color: '#2563eb' },
-      { id: 'google_clima_ref', label: 'Google Clima', color: '#059669' }
+      { id: 'ecmwf_ifs025', label: 'ECMWF (Meteored)', color: '#3B82F6' },
+      { id: 'google_clima_ref', label: 'Google Clima', color: '#10B981' }
+    ];
+
+    const MODELS_GUIDE = [
+      {
+        id: 'ecmwf_ifs025',
+        name: 'ECMWF IFS',
+        color: '#3B82F6',
+        origin: 'Europa',
+        type: 'Físico',
+        resolution: '~0.25° (9 km nativo)',
+        description: 'Modelo físico del Centro Europeo, ampliamente considerado la referencia global para pronósticos sinópticos y sistemas frontales.',
+        strength: 'Precisión a mediano plazo y evolución de frentes.'
+      },
+      {
+        id: 'ecmwf_aifs025_single',
+        name: 'AIFS (IA)',
+        color: '#8B5CF6',
+        origin: 'Europa',
+        type: 'IA',
+        resolution: '~0.25° (~28 km)',
+        description: 'Modelo de inteligencia artificial del ECMWF entrenado con décadas de reanálisis histórico (ERA5) para estimar el estado futuro de la atmósfera.',
+        strength: 'Trayectorias generales y tendencias a 2–5 días.'
+      },
+      {
+        id: 'gfs_seamless',
+        name: 'NOAA GFS',
+        color: '#EF4444',
+        origin: 'EE. UU.',
+        type: 'Físico',
+        resolution: '~13–25 km',
+        description: 'Modelo global clásico de la NOAA con actualizaciones frecuentes y cobertura completa del planeta para detectar cambios de patrón.',
+        strength: 'Tendencias amplias y consistencia en viento/presión.'
+      },
+      {
+        id: 'icon_global',
+        name: 'DWD ICON',
+        color: '#10B981',
+        origin: 'Alemania',
+        type: 'Físico',
+        resolution: '~13 km',
+        description: 'Desarrollado por el servicio meteorológico alemán sobre una malla icosaédrica uniforme que evita distorsiones en latitudes medias y altas.',
+        strength: 'Viento, nubosidad y frentes fríos bien definidos.'
+      },
+      {
+        id: 'ukmo_global_deterministic_10km',
+        name: 'UKMO 10km',
+        color: '#F59E0B',
+        origin: 'Reino Unido',
+        type: 'Físico',
+        resolution: '~10 km',
+        description: 'Modelo global del Met Office británico con una de las grillas más finas disponibles abiertamente para todo el mundo.',
+        strength: 'Mayor detalle en ráfagas y relieve complejo.'
+      },
+      {
+        id: 'meteofrance_arpege_world025',
+        name: 'ARPEGE',
+        color: '#EC4899',
+        origin: 'Francia',
+        type: 'Físico',
+        resolution: '~0.25°',
+        description: 'Modelo global de Météo-France con parametrización física propia que aporta diversidad valiosa frente a otros sistemas globales.',
+        strength: 'Contraste independiente de lluvias y temperaturas.'
+      },
+      {
+        id: 'gem_global',
+        name: 'GEM Canadá',
+        color: '#06B6D4',
+        origin: 'Canadá',
+        type: 'Físico',
+        resolution: '~15 km',
+        description: 'Sistema global del Environment and Climate Change Canada, diseñado originalmente para climas fríos y latitudes medias.',
+        strength: 'Buen desempeño en frentes fríos y masas polares.'
+      }
     ];
 
     const VARIABLES_META = {
@@ -246,7 +654,7 @@
       wind_gusts_10m: { label: 'Ráfagas de viento', unit: 'km/h', decimals: 0, chartType: 'line' }
     };
 
-    // Respaldo verificado del lunes 21 de diciembre de 2026 (solo si no hay conexión a Open-Meteo)
+    // Respaldo verificado del lunes 21 de diciembre de 2026 para Pucón (solo si falla la conexión)
     const FALLBACK_DATA = {
       times: [
         '2026-12-21T01:00','2026-12-21T02:00','2026-12-21T03:00','2026-12-21T04:00',
@@ -276,6 +684,37 @@
       }
     };
 
+    const WMO_CODES = {
+      0: { label: 'Cielo despejado', iconDay: 'sun', iconNight: 'moon', theme: 'clear' },
+      1: { label: 'Mayormente despejado', iconDay: 'sun', iconNight: 'moon-star', theme: 'clear' },
+      2: { label: 'Parcialmente nublado', iconDay: 'cloud-sun', iconNight: 'cloud-moon', theme: 'cloudy' },
+      3: { label: 'Nublado', iconDay: 'cloud', iconNight: 'cloud', theme: 'cloudy' },
+      45: { label: 'Niebla', iconDay: 'cloud-fog', iconNight: 'cloud-fog', theme: 'cloudy' },
+      48: { label: 'Niebla con escarcha', iconDay: 'cloud-fog', iconNight: 'cloud-fog', theme: 'cloudy' },
+      51: { label: 'Llovizna ligera', iconDay: 'cloud-drizzle', iconNight: 'cloud-drizzle', theme: 'rain' },
+      53: { label: 'Llovizna moderada', iconDay: 'cloud-drizzle', iconNight: 'cloud-drizzle', theme: 'rain' },
+      55: { label: 'Llovizna intensa', iconDay: 'cloud-drizzle', iconNight: 'cloud-drizzle', theme: 'rain' },
+      56: { label: 'Llovizna helada ligera', iconDay: 'cloud-drizzle', iconNight: 'cloud-drizzle', theme: 'rain' },
+      57: { label: 'Llovizna helada densa', iconDay: 'cloud-drizzle', iconNight: 'cloud-drizzle', theme: 'rain' },
+      61: { label: 'Lluvia débil', iconDay: 'cloud-rain', iconNight: 'cloud-rain', theme: 'rain' },
+      63: { label: 'Lluvia moderada', iconDay: 'cloud-rain', iconNight: 'cloud-rain', theme: 'rain' },
+      65: { label: 'Lluvia intensa', iconDay: 'cloud-rain-wind', iconNight: 'cloud-rain-wind', theme: 'rain' },
+      66: { label: 'Lluvia helada ligera', iconDay: 'cloud-hail', iconNight: 'cloud-hail', theme: 'rain' },
+      67: { label: 'Lluvia helada fuerte', iconDay: 'cloud-hail', iconNight: 'cloud-hail', theme: 'rain' },
+      71: { label: 'Nieve débil', iconDay: 'cloud-snow', iconNight: 'cloud-snow', theme: 'rain' },
+      73: { label: 'Nieve moderada', iconDay: 'cloud-snow', iconNight: 'cloud-snow', theme: 'rain' },
+      75: { label: 'Nieve intensa', iconDay: 'snowflake', iconNight: 'snowflake', theme: 'rain' },
+      77: { label: 'Granizo fino', iconDay: 'cloud-hail', iconNight: 'cloud-hail', theme: 'rain' },
+      80: { label: 'Chubascos débiles', iconDay: 'cloud-rain', iconNight: 'cloud-rain', theme: 'rain' },
+      81: { label: 'Chubascos moderados', iconDay: 'cloud-rain', iconNight: 'cloud-rain', theme: 'rain' },
+      82: { label: 'Chubascos fuertes', iconDay: 'cloud-rain-wind', iconNight: 'cloud-rain-wind', theme: 'rain' },
+      85: { label: 'Chubascos de nieve', iconDay: 'cloud-snow', iconNight: 'cloud-snow', theme: 'rain' },
+      86: { label: 'Nieve intensa intermitente', iconDay: 'cloud-snow', iconNight: 'cloud-snow', theme: 'rain' },
+      95: { label: 'Tormenta eléctrica', iconDay: 'cloud-lightning', iconNight: 'cloud-lightning', theme: 'rain' },
+      96: { label: 'Tormenta con granizo', iconDay: 'cloud-lightning', iconNight: 'cloud-lightning', theme: 'rain' },
+      99: { label: 'Tormenta con granizo fuerte', iconDay: 'cloud-lightning', iconNight: 'cloud-lightning', theme: 'rain' }
+    };
+
     const state = {
       horizonHours: 24,
       activeVariable: 'temperature_2m',
@@ -283,51 +722,249 @@
       models: LIVE_MODELS,
       enabledModels: new Set(LIVE_MODELS.map(m => m.id)),
       showAverage: true,
-      times: [],
-      series: {
+      showBand: true,
+      savedLocations: [DEFAULT_LOCATION],
+      activeLocationId: DEFAULT_LOCATION.id,
+      fullTimes: [],
+      fullSeries: {
         temperature_2m: {},
         precipitation: {},
         wind_speed_10m: {},
         wind_gusts_10m: {}
       },
+      currentWeather: null,
       lastUpdated: '',
-      loading: false
+      loading: false,
+      theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light'
     };
 
     let mainChartInstance = null;
     let rainChartInstance = null;
+    let searchDebounceTimer = null;
+
+    // Day-boundary vertical dashed markers plugin for 48h / 72h views
+    const dayBoundaryPlugin = {
+      id: 'dayBoundaryLines',
+      afterDatasetsDraw(chart) {
+        if (state.horizonHours <= 24) return;
+        const times = getSlicedTimes();
+        if (!times || times.length < 2) return;
+        const xScale = chart.scales.x;
+        const yScale = chart.scales.y;
+        if (!xScale || !yScale) return;
+
+        const isDark = isDarkMode();
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.32)' : 'rgba(100, 116, 139, 0.35)';
+        ctx.font = '600 10px Inter, -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+
+        for (let i = 1; i < times.length; i++) {
+          const ts = times[i];
+          if (!ts || !ts.endsWith('T00:00')) continue;
+          const x = xScale.getPixelForValue(i);
+          if (x <= xScale.left + 8 || x >= xScale.right - 28) continue;
+
+          ctx.beginPath();
+          ctx.moveTo(x, yScale.top);
+          ctx.lineTo(x, yScale.bottom);
+          ctx.stroke();
+
+          const datePart = ts.split('T')[0];
+          const label = `${datePart.slice(8, 10)}/${datePart.slice(5, 7)}`;
+          const badgeW = 36;
+          const badgeH = 16;
+          ctx.setLineDash([]);
+          ctx.fillStyle = isDark ? 'rgba(30, 46, 74, 0.92)' : 'rgba(226, 232, 240, 0.95)';
+          roundRect(ctx, x + 4, yScale.top + 3, badgeW, badgeH, 4);
+          ctx.fill();
+          ctx.fillStyle = isDark ? '#bae6fd' : '#0f172a';
+          ctx.fillText(label, x + 8, yScale.top + 14);
+          ctx.setLineDash([4, 4]);
+        }
+        ctx.restore();
+      }
+    };
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function isDarkMode() {
+      return document.documentElement.classList.contains('dark');
+    }
+
+    function applyTheme(theme, persist = true) {
+      const dark = theme === 'dark';
+      state.theme = dark ? 'dark' : 'light';
+      document.documentElement.classList.toggle('dark', dark);
+      const meta = document.getElementById('metaThemeColor');
+      if (meta) {
+        meta.setAttribute('content', dark ? '#0B1120' : '#EEF4FA');
+      }
+      if (persist) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.theme, state.theme);
+        } catch (e) {}
+      }
+      const btn = document.getElementById('themeToggleBtn');
+      if (btn) {
+        btn.innerHTML = `<i data-lucide="${dark ? 'sun' : 'moon'}" class="w-4 h-4"></i>`;
+        btn.setAttribute('aria-label', dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+        btn.setAttribute('title', dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+      }
+      renderHero();
+      renderMainChart();
+      renderRainBarChart();
+      refreshIcons();
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    function getActiveLocation() {
+      return state.savedLocations.find(l => l.id === state.activeLocationId) || state.savedLocations[0] || DEFAULT_LOCATION;
+    }
+
+    function formatCoords(lat, lon) {
+      const latDir = lat >= 0 ? 'N' : 'S';
+      const lonDir = lon >= 0 ? 'E' : 'O';
+      return `${Math.abs(lat).toFixed(2)}°${latDir}, ${Math.abs(lon).toFixed(2)}°${lonDir}`;
+    }
+
+    function slugify(str) {
+      return String(str || 'ubicacion')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'ubicacion';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     function loadSavedPrefs() {
       try {
-        const saved = localStorage.getItem('pucon_models_v1');
-        if (saved) {
-          const parsed = JSON.parse(saved);
+        const savedModels = localStorage.getItem(STORAGE_KEYS.models);
+        if (savedModels) {
+          const parsed = JSON.parse(savedModels);
           if (Array.isArray(parsed) && parsed.length > 0) {
             state.enabledModels = new Set(parsed);
           }
+        }
+
+        const savedAvg = localStorage.getItem(STORAGE_KEYS.showAvg);
+        if (savedAvg === '0' || savedAvg === '1') {
+          state.showAverage = savedAvg === '1';
+        }
+
+        const savedBand = localStorage.getItem(STORAGE_KEYS.showBand);
+        if (savedBand === '0' || savedBand === '1') {
+          state.showBand = savedBand === '1';
+        }
+
+        const savedLocs = localStorage.getItem(STORAGE_KEYS.locations);
+        if (savedLocs) {
+          const parsedLocs = JSON.parse(savedLocs);
+          if (Array.isArray(parsedLocs) && parsedLocs.length > 0) {
+            state.savedLocations = parsedLocs.filter(l => l && l.id && typeof l.lat === 'number' && typeof l.lon === 'number');
+          }
+        }
+        if (state.savedLocations.length === 0) {
+          state.savedLocations = [DEFAULT_LOCATION];
+        }
+
+        const activeId = localStorage.getItem(STORAGE_KEYS.activeLocation);
+        if (activeId && state.savedLocations.some(l => l.id === activeId)) {
+          state.activeLocationId = activeId;
+        } else {
+          state.activeLocationId = state.savedLocations[0].id;
         }
       } catch (e) {
         // Ignorar si localStorage está bloqueado
       }
     }
 
-    function savePrefs() {
+    function saveModelsPrefs() {
       if (state.mode !== 'live') return;
       try {
-        localStorage.setItem('pucon_models_v1', JSON.stringify(Array.from(state.enabledModels)));
-      } catch (e) {
-        // Ignorar si localStorage está bloqueado
+        localStorage.setItem(STORAGE_KEYS.models, JSON.stringify(Array.from(state.enabledModels)));
+      } catch (e) {}
+    }
+
+    function saveOverlayPrefs() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.showAvg, state.showAverage ? '1' : '0');
+        localStorage.setItem(STORAGE_KEYS.showBand, state.showBand ? '1' : '0');
+      } catch (e) {}
+    }
+
+    function saveLocationsPrefs() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.locations, JSON.stringify(state.savedLocations));
+        localStorage.setItem(STORAGE_KEYS.activeLocation, state.activeLocationId);
+      } catch (e) {}
+    }
+
+    function getSlicedTimes() {
+      return state.fullTimes.slice(0, state.horizonHours);
+    }
+
+    function getSlicedSeries(varKey, modelId) {
+      const arr = state.fullSeries[varKey]?.[modelId] || [];
+      return arr.slice(0, state.horizonHours);
+    }
+
+    function getEffectiveHoursLabel() {
+      const slicedLen = getSlicedTimes().length;
+      if (state.mode === 'fallback' && slicedLen > 0) {
+        return `${Math.min(state.horizonHours, slicedLen)} h`;
       }
+      return `${state.horizonHours} h`;
     }
 
     function showBanner(kind, text) {
       const box = document.getElementById('bannerBox');
       const msg = document.getElementById('bannerMessage');
-      box.classList.remove('hidden', 'bg-amber-50', 'border-amber-200', 'text-amber-900', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+      box.className = 'rounded-2xl px-4 py-3 text-xs sm:text-sm flex items-start gap-2.5 border shadow-sm';
       if (kind === 'warn') {
-        box.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
+        box.classList.add(
+          'bg-amber-50', 'border-amber-200', 'text-amber-900',
+          'dark:bg-amber-950/50', 'dark:border-amber-800/70', 'dark:text-amber-200'
+        );
+      } else if (kind === 'error') {
+        box.classList.add(
+          'bg-rose-50', 'border-rose-200', 'text-rose-900',
+          'dark:bg-rose-950/50', 'dark:border-rose-800/70', 'dark:text-rose-200'
+        );
       } else {
-        box.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+        box.classList.add(
+          'bg-emerald-50', 'border-emerald-200', 'text-emerald-900',
+          'dark:bg-emerald-950/50', 'dark:border-emerald-800/70', 'dark:text-emerald-200'
+        );
       }
       msg.textContent = text;
     }
@@ -340,14 +977,17 @@
       state.loading = isLoading;
       const icon = document.getElementById('refreshIcon');
       const btn = document.getElementById('refreshBtn');
+      const heroSkel = document.getElementById('heroSkeleton');
       if (isLoading) {
         icon.classList.add('spin');
         btn.disabled = true;
         btn.classList.add('opacity-75');
+        heroSkel.classList.remove('hidden');
       } else {
         icon.classList.remove('spin');
         btn.disabled = false;
         btn.classList.remove('opacity-75');
+        heroSkel.classList.add('hidden');
       }
     }
 
@@ -355,7 +995,11 @@
       if (!isoStr || !isoStr.includes('T')) return isoStr || '';
       const [datePart, timePart] = isoStr.split('T');
       const day = datePart.slice(8, 10);
-      return state.horizonHours > 24 ? `${day}/${datePart.slice(5, 7)} ${timePart.slice(0, 5)}` : timePart.slice(0, 5);
+      const month = datePart.slice(5, 7);
+      if (state.horizonHours > 24) {
+        return `${day}/${month} ${timePart.slice(0, 5)}`;
+      }
+      return timePart.slice(0, 5);
     }
 
     function formatTableTime(isoStr) {
@@ -375,25 +1019,77 @@
       return new Array(length).fill(null);
     }
 
+    function updateLocationChrome() {
+      const loc = getActiveLocation();
+      document.title = `Clima ${loc.name} · Comparador Multimodelo en Vivo`;
+      document.getElementById('headerCityTitle').textContent = loc.name;
+      document.getElementById('headerCoords').textContent = formatCoords(loc.lat, loc.lon);
+      document.getElementById('appFooter').textContent =
+        `Datos meteorológicos abiertos provistos en tiempo real por Open-Meteo (licencia CC BY 4.0) · Coordenadas de ${loc.name} (${loc.lat.toFixed(4)}, ${loc.lon.toFixed(4)}).`;
+    }
+
+    function updateHorizonButtons() {
+      document.querySelectorAll('.horizon-btn').forEach(btn => {
+        const h = Number(btn.getAttribute('data-horizon'));
+        const active = h === state.horizonHours;
+        btn.className = active
+          ? 'horizon-btn min-h-[36px] px-2.5 md:px-3 text-xs font-semibold rounded-lg text-center whitespace-nowrap transition bg-sky-600 dark:bg-sky-500 text-white shadow-sm'
+          : 'horizon-btn min-h-[36px] px-2.5 md:px-3 text-xs font-semibold rounded-lg text-center whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-fjord-darkSurface';
+      });
+    }
+
+    function updateVarTabs() {
+      document.querySelectorAll('.var-tab').forEach(tab => {
+        const v = tab.getAttribute('data-var');
+        const active = v === state.activeVariable;
+        tab.className = active
+          ? 'var-tab min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold text-center whitespace-nowrap transition bg-slate-900 dark:bg-sky-500 text-white shadow-sm'
+          : 'var-tab min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold text-center whitespace-nowrap transition bg-slate-100 dark:bg-fjord-darkSurface text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+      });
+    }
+
     async function fetchLiveForecast() {
+      const loc = getActiveLocation();
+      updateLocationChrome();
       setLoading(true);
-      document.getElementById('statusText').textContent = 'Actualizando desde Open-Meteo…';
-      const params = new URLSearchParams({
-        latitude: PUCON_LAT.toFixed(4),
-        longitude: PUCON_LON.toFixed(4),
+      document.getElementById('statusText').textContent = 'Actualizando…';
+
+      const hourlyParams = new URLSearchParams({
+        latitude: loc.lat.toFixed(4),
+        longitude: loc.lon.toFixed(4),
         hourly: Object.keys(VARIABLES_META).join(','),
         models: LIVE_MODELS.map(m => m.id).join(','),
-        timezone: TIMEZONE,
-        forecast_hours: String(state.horizonHours)
+        timezone: 'auto',
+        forecast_hours: '72'
       });
-      const url = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
+
+      const currentParams = new URLSearchParams({
+        latitude: loc.lat.toFixed(4),
+        longitude: loc.lon.toFixed(4),
+        current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m',
+        timezone: 'auto'
+      });
+
+      const hourlyUrl = `https://api.open-meteo.com/v1/forecast?${hourlyParams.toString()}`;
+      const currentUrl = `https://api.open-meteo.com/v1/forecast?${currentParams.toString()}`;
 
       try {
-        const res = await fetch(url, { cache: 'no-store' });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
+        const [hourlyResult, currentResult] = await Promise.allSettled([
+          fetch(hourlyUrl, { cache: 'no-store' }).then(async res => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+          }),
+          fetch(currentUrl, { cache: 'no-store' }).then(async res => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+          })
+        ]);
+
+        if (hourlyResult.status !== 'fulfilled') {
+          throw hourlyResult.reason || new Error('Sin conexión a Open-Meteo');
         }
-        const data = await res.json();
+
+        const data = hourlyResult.value;
         const hourly = data && data.hourly ? data.hourly : null;
         if (!hourly || !Array.isArray(hourly.time) || hourly.time.length === 0) {
           throw new Error('Respuesta sin datos horarios');
@@ -401,49 +1097,154 @@
 
         state.mode = 'live';
         state.models = LIVE_MODELS;
-        // Asegurar que haya al menos un modelo activo compatible
         const validIds = new Set(LIVE_MODELS.map(m => m.id));
         const kept = Array.from(state.enabledModels).filter(id => validIds.has(id));
         state.enabledModels = new Set(kept.length > 0 ? kept : LIVE_MODELS.map(m => m.id));
 
-        state.times = hourly.time;
+        state.fullTimes = hourly.time;
         for (const varKey of Object.keys(VARIABLES_META)) {
-          state.series[varKey] = {};
+          state.fullSeries[varKey] = {};
           for (const m of LIVE_MODELS) {
-            state.series[varKey][m.id] = extractSeries(hourly, varKey, m.id, hourly.time.length);
+            state.fullSeries[varKey][m.id] = extractSeries(hourly, varKey, m.id, hourly.time.length);
           }
+        }
+
+        if (currentResult.status === 'fulfilled' && currentResult.value && currentResult.value.current) {
+          state.currentWeather = currentResult.value.current;
+        } else {
+          state.currentWeather = null;
         }
 
         const now = new Date();
         state.lastUpdated = now.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
-        document.getElementById('statusText').textContent = `En vivo · actualizado ${state.lastUpdated}`;
+        document.getElementById('statusText').textContent = `En vivo · ${state.lastUpdated}`;
         hideBanner();
       } catch (err) {
-        // Activar respaldo verificado del 21 dic 2026 para que nunca quede en blanco sin internet
-        state.mode = 'fallback';
-        state.models = FALLBACK_MODELS;
-        state.enabledModels = new Set(FALLBACK_MODELS.map(m => m.id));
-        state.times = FALLBACK_DATA.times.slice();
-        state.series = JSON.parse(JSON.stringify(FALLBACK_DATA.series));
-        document.getElementById('statusText').textContent = 'Modo respaldo (21 dic 2026)';
-        showBanner('warn', 'No se pudo conectar en vivo con Open-Meteo ahora. Se muestra el respaldo verificado del 21 dic 2026; pulsa "Actualizar" cuando tengas conexión.');
+        if (loc.id === DEFAULT_LOCATION.id) {
+          state.mode = 'fallback';
+          state.models = FALLBACK_MODELS;
+          state.enabledModels = new Set(FALLBACK_MODELS.map(m => m.id));
+          state.fullTimes = FALLBACK_DATA.times.slice();
+          state.fullSeries = JSON.parse(JSON.stringify(FALLBACK_DATA.series));
+          state.currentWeather = null;
+          document.getElementById('statusText').textContent = 'Respaldo (21 dic 2026)';
+          showBanner('warn', 'No se pudo conectar en vivo con Open-Meteo ahora. Se muestra el respaldo verificado de Pucón (21 dic 2026, máx. 24 h); pulsa "Actualizar" cuando tengas conexión.');
+        } else {
+          state.mode = 'error';
+          state.models = LIVE_MODELS;
+          state.fullTimes = [];
+          state.fullSeries = {
+            temperature_2m: {},
+            precipitation: {},
+            wind_speed_10m: {},
+            wind_gusts_10m: {}
+          };
+          state.currentWeather = null;
+          document.getElementById('statusText').textContent = 'Sin conexión';
+          showBanner('error', `No se pudo obtener el pronóstico en vivo para ${loc.name}. Verifica tu conexión a internet e intenta con "Actualizar".`);
+        }
       } finally {
         setLoading(false);
         renderAll();
       }
     }
 
-    function computeAverageSeries(varKey) {
+    function computeStatsSeries(varKey) {
+      const times = getSlicedTimes();
       const active = getActiveModelList();
-      return state.times.map((_, idx) => {
+      const avg = [];
+      const min = [];
+      const max = [];
+      for (let idx = 0; idx < times.length; idx++) {
         const vals = [];
         for (const m of active) {
-          const v = state.series[varKey][m.id]?.[idx];
+          const v = getSlicedSeries(varKey, m.id)[idx];
           if (typeof v === 'number' && !Number.isNaN(v)) vals.push(v);
         }
-        if (vals.length === 0) return null;
-        return vals.reduce((a, b) => a + b, 0) / vals.length;
-      });
+        if (vals.length === 0) {
+          avg.push(null);
+          min.push(null);
+          max.push(null);
+        } else {
+          avg.push(vals.reduce((a, b) => a + b, 0) / vals.length);
+          min.push(Math.min(...vals));
+          max.push(Math.max(...vals));
+        }
+      }
+      return { avg, min, max };
+    }
+
+    function renderLocationChips() {
+      const container = document.getElementById('locationChips');
+      container.innerHTML = '';
+      for (const loc of state.savedLocations) {
+        const active = loc.id === state.activeLocationId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = active
+          ? 'inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-full text-xs font-semibold bg-sky-600 dark:bg-sky-500 text-white shadow-sm transition shrink-0 whitespace-nowrap'
+          : 'inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-full text-xs font-medium border border-fjord-border dark:border-fjord-darkBorder bg-fjord-card dark:bg-fjord-darkCard text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-fjord-darkSurface transition shrink-0 whitespace-nowrap';
+        btn.innerHTML = `<i data-lucide="map-pin" class="w-3 h-3 shrink-0 ${active ? 'text-white' : 'text-sky-500 dark:text-sky-400'}"></i><span>${escapeHtml(loc.name)}</span>`;
+        btn.addEventListener('click', () => {
+          if (loc.id === state.activeLocationId) return;
+          state.activeLocationId = loc.id;
+          saveLocationsPrefs();
+          fetchLiveForecast();
+        });
+        container.appendChild(btn);
+      }
+    }
+
+    function renderHero() {
+      const loc = getActiveLocation();
+      const heroCard = document.getElementById('heroCard');
+      const iconWrap = document.getElementById('heroWeatherIconWrap');
+      const metaEl = document.getElementById('heroLocationMeta');
+
+      metaEl.textContent = loc.region ? `${loc.name} · ${loc.region}` : `${loc.name} · ${formatCoords(loc.lat, loc.lon)}`;
+
+      const cw = state.currentWeather;
+      const tempStats = computeStatsSeries('temperature_2m');
+      const fallbackTemp = tempStats.avg.find(v => typeof v === 'number');
+      const windStats = computeStatsSeries('wind_speed_10m');
+      const fallbackWind = windStats.avg.find(v => typeof v === 'number');
+
+      heroCard.classList.remove('hero-day-clear', 'hero-day-cloudy', 'hero-day-rain', 'hero-night');
+
+      if (cw) {
+        const wmo = WMO_CODES[cw.weather_code] || { label: 'Condición variable', iconDay: 'cloud-sun', iconNight: 'cloud-moon', theme: 'cloudy' };
+        const isDay = cw.is_day !== 0;
+        const iconName = isDay ? wmo.iconDay : wmo.iconNight;
+        const iconColor = !isDay
+          ? 'text-sky-200'
+          : wmo.theme === 'clear'
+            ? 'text-amber-300'
+            : wmo.theme === 'rain'
+              ? 'text-sky-200'
+              : 'text-slate-100';
+
+        heroCard.classList.add(!isDay ? 'hero-night' : `hero-day-${wmo.theme}`);
+        iconWrap.innerHTML = `<i data-lucide="${iconName}" class="w-8 h-8 sm:w-9 sm:h-9 ${iconColor}"></i>`;
+
+        document.getElementById('heroTemp').textContent = typeof cw.temperature_2m === 'number' ? `${cw.temperature_2m.toFixed(1)}°` : '—';
+        document.getElementById('heroCondition').textContent = wmo.label;
+        document.getElementById('heroFeels').textContent = typeof cw.apparent_temperature === 'number' ? `${cw.apparent_temperature.toFixed(1)} °C` : '—';
+        document.getElementById('heroHumidity').textContent = typeof cw.relative_humidity_2m === 'number' ? `${Math.round(cw.relative_humidity_2m)}%` : '—';
+        document.getElementById('heroWind').textContent = typeof cw.wind_speed_10m === 'number' ? `${Math.round(cw.wind_speed_10m)} km/h` : '—';
+      } else {
+        heroCard.classList.add('hero-day-cloudy');
+        iconWrap.innerHTML = `<i data-lucide="cloud-sun" class="w-8 h-8 sm:w-9 sm:h-9 text-amber-200"></i>`;
+        document.getElementById('heroTemp').textContent = typeof fallbackTemp === 'number' ? `${fallbackTemp.toFixed(1)}°` : '—';
+        document.getElementById('heroCondition').textContent =
+          state.mode === 'fallback'
+            ? 'Respaldo horario'
+            : state.mode === 'error'
+              ? 'Sin datos actuales'
+              : 'Promedio multimodelo';
+        document.getElementById('heroFeels').textContent = '—';
+        document.getElementById('heroHumidity').textContent = '—';
+        document.getElementById('heroWind').textContent = typeof fallbackWind === 'number' ? `${Math.round(fallbackWind)} km/h` : '—';
+      }
     }
 
     function renderModelPills() {
@@ -453,12 +1254,10 @@
         const active = state.enabledModels.has(m.id);
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition min-h-[34px] ${
-          active
-            ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-            : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
-        }`;
-        btn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${m.color}; opacity:${active ? 1 : 0.35}"></span><span>${m.label}</span>`;
+        btn.className = active
+          ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition min-h-[34px] bg-slate-900 dark:bg-sky-500/20 text-white dark:text-sky-100 border-slate-900 dark:border-sky-400/60 shadow-sm'
+          : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition min-h-[34px] bg-slate-50 dark:bg-fjord-darkSurface text-slate-500 dark:text-slate-400 border-fjord-border dark:border-fjord-darkBorder hover:bg-slate-100 dark:hover:bg-slate-700';
+        btn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${m.color}; opacity:${active ? 1 : 0.35}"></span><span>${escapeHtml(m.label)}</span>`;
         btn.addEventListener('click', () => {
           if (state.enabledModels.has(m.id)) {
             if (state.enabledModels.size > 1) {
@@ -467,7 +1266,7 @@
           } else {
             state.enabledModels.add(m.id);
           }
-          savePrefs();
+          saveModelsPrefs();
           renderAll();
         });
         container.appendChild(btn);
@@ -476,16 +1275,17 @@
 
     function renderKPIs() {
       const active = getActiveModelList();
-      const hoursLabel = state.mode === 'fallback' ? '24 h' : `${state.horizonHours} h`;
+      const times = getSlicedTimes();
+      const hoursLabel = getEffectiveHoursLabel();
       document.getElementById('kpiRainLabel').textContent = `Lluvia ${hoursLabel}`;
 
       // 1. Temperatura ahora y rango
-      const tempAvgSeries = computeAverageSeries('temperature_2m');
-      const firstTemp = tempAvgSeries.find(v => typeof v === 'number');
+      const tempStats = computeStatsSeries('temperature_2m');
+      const firstTemp = tempStats.avg.find(v => typeof v === 'number');
       let minT = Infinity;
       let maxT = -Infinity;
       for (const m of active) {
-        for (const v of (state.series.temperature_2m[m.id] || [])) {
+        for (const v of getSlicedSeries('temperature_2m', m.id)) {
           if (typeof v === 'number') {
             if (v < minT) minT = v;
             if (v > maxT) maxT = v;
@@ -498,7 +1298,7 @@
       // 2. Lluvia acumulada por modelo
       const rainTotals = [];
       for (const m of active) {
-        const arr = (state.series.precipitation[m.id] || []).filter(v => typeof v === 'number');
+        const arr = getSlicedSeries('precipitation', m.id).filter(v => typeof v === 'number');
         if (arr.length > 0) {
           rainTotals.push(arr.reduce((a, b) => a + b, 0));
         }
@@ -510,7 +1310,7 @@
         document.getElementById('kpiRainAvg').textContent = `${avgRain.toFixed(1)} mm`;
         document.getElementById('kpiRainSpread').textContent = rainTotals.length > 1
           ? `Entre modelos: ${minR.toFixed(1)}–${maxR.toFixed(1)} mm`
-          : `1 modelo con dato mm`;
+          : '1 modelo con dato mm';
       } else {
         document.getElementById('kpiRainAvg').textContent = '—';
         document.getElementById('kpiRainSpread').textContent = 'Sin datos de lluvia';
@@ -521,12 +1321,12 @@
       let maxGustModel = '';
       let maxGustHour = '';
       for (const m of active) {
-        const arr = state.series.wind_gusts_10m[m.id] || [];
+        const arr = getSlicedSeries('wind_gusts_10m', m.id);
         arr.forEach((v, idx) => {
           if (typeof v === 'number' && v > maxGust) {
             maxGust = v;
             maxGustModel = m.label;
-            maxGustHour = formatShortHour(state.times[idx]);
+            maxGustHour = formatShortHour(times[idx]);
           }
         });
       }
@@ -540,62 +1340,119 @@
 
       // 4. Consenso / dispersión térmica
       let maxDiff = 0;
-      for (let i = 0; i < state.times.length; i++) {
+      for (let i = 0; i < times.length; i++) {
         const vals = active
-          .map(m => state.series.temperature_2m[m.id]?.[i])
+          .map(m => getSlicedSeries('temperature_2m', m.id)[i])
           .filter(v => typeof v === 'number');
         if (vals.length >= 2) {
           const diff = Math.max(...vals) - Math.min(...vals);
           if (diff > maxDiff) maxDiff = diff;
         }
       }
-      if (active.length >= 2) {
+      if (active.length >= 2 && times.length > 0) {
         document.getElementById('kpiSpread').textContent = `±${(maxDiff / 2).toFixed(1)} °C`;
-        document.getElementById('kpiSpreadNote').textContent = maxDiff <= 2.5 ? 'Alto acuerdo térmico' : 'Diferencia moderada';
+        document.getElementById('kpiSpreadNote').textContent =
+          maxDiff <= 2.5 ? 'Alto acuerdo térmico' : maxDiff <= 5 ? 'Diferencia moderada' : 'Alta dispersión';
       } else {
-        document.getElementById('kpiSpread').textContent = '1 modelo';
-        document.getElementById('kpiSpreadNote').textContent = 'Activa 2+ para comparar';
+        document.getElementById('kpiSpread').textContent = active.length === 1 ? '1 modelo' : '—';
+        document.getElementById('kpiSpreadNote').textContent = active.length === 1 ? 'Activa 2+ para comparar' : 'Sin datos';
       }
+    }
+
+    function getChartThemeTokens() {
+      const dark = isDarkMode();
+      return {
+        dark,
+        grid: dark ? 'rgba(148, 163, 184, 0.14)' : '#E2E8F0',
+        tick: dark ? '#94A3B8' : '#475569',
+        legend: dark ? '#CBD5E1' : '#334155',
+        avgLine: dark ? '#F8FAFC' : '#0F172A',
+        bandFill: dark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(14, 165, 233, 0.14)',
+        tooltipBg: dark ? 'rgba(15, 23, 42, 0.96)' : 'rgba(15, 23, 42, 0.92)',
+        tooltipTitle: '#F8FAFC',
+        tooltipBody: '#E2E8F0',
+        tooltipBorder: dark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(148, 163, 184, 0.25)'
+      };
     }
 
     function renderMainChart() {
       const meta = VARIABLES_META[state.activeVariable];
       const active = getActiveModelList();
-      const labels = state.times.map(formatShortHour);
+      const times = getSlicedTimes();
+      const labels = times.map(formatShortHour);
+      const loc = getActiveLocation();
+      const theme = getChartThemeTokens();
+      const hoursLabel = getEffectiveHoursLabel();
 
       document.getElementById('mainChartTitle').textContent = `${meta.label} por hora (${meta.unit})`;
-      document.getElementById('mainChartSubtitle').textContent = `${active.length} ${active.length === 1 ? 'modelo activo' : 'modelos activos'} · Pucón`;
+      document.getElementById('mainChartSubtitle').textContent =
+        `${active.length} ${active.length === 1 ? 'modelo activo' : 'modelos activos'} · ${loc.name} · Próximas ${hoursLabel}`;
 
-      const datasets = active.map(m => {
+      const stats = computeStatsSeries(state.activeVariable);
+      const datasets = [];
+
+      // Shaded min-max uncertainty band for line charts
+      if (state.showBand && active.length >= 2 && meta.chartType === 'line' && times.length > 0) {
+        datasets.push({
+          type: 'line',
+          label: '__band_min__',
+          data: stats.min,
+          borderColor: 'transparent',
+          backgroundColor: 'transparent',
+          pointRadius: 0,
+          pointHoverRadius: 0,
+          tension: 0.3,
+          spanGaps: true,
+          fill: false,
+          order: 10
+        });
+        datasets.push({
+          type: 'line',
+          label: 'Banda mín–máx',
+          data: stats.max,
+          borderColor: theme.dark ? 'rgba(56, 189, 248, 0.32)' : 'rgba(2, 132, 199, 0.25)',
+          borderWidth: 1,
+          backgroundColor: theme.bandFill,
+          pointRadius: 0,
+          pointHoverRadius: 0,
+          tension: 0.3,
+          spanGaps: true,
+          fill: '-1',
+          order: 9
+        });
+      }
+
+      for (const m of active) {
         const base = {
           label: m.label,
-          data: state.series[state.activeVariable][m.id] || [],
+          data: getSlicedSeries(state.activeVariable, m.id),
           borderColor: m.color,
-          backgroundColor: meta.chartType === 'bar' ? `${m.color}aa` : `${m.color}18`,
+          backgroundColor: meta.chartType === 'bar' ? `${m.color}bb` : `${m.color}18`,
           borderWidth: 2,
           tension: 0.3,
-          pointRadius: state.horizonHours > 24 ? 0 : 2.5,
+          pointRadius: state.horizonHours === 12 ? 3.5 : state.horizonHours === 24 ? 2 : 0,
           pointHoverRadius: 5,
-          spanGaps: true
+          spanGaps: true,
+          order: 2
         };
         if (meta.chartType === 'bar') {
           base.borderRadius = 3;
           base.borderWidth = 0;
         }
-        return base;
-      });
+        datasets.push(base);
+      }
 
-      if (state.showAverage && active.length >= 2) {
+      if (state.showAverage && active.length >= 2 && times.length > 0) {
         datasets.push({
           type: 'line',
           label: 'Promedio',
-          data: computeAverageSeries(state.activeVariable),
-          borderColor: '#0f172a',
-          backgroundColor: '#0f172a',
-          borderWidth: 3,
+          data: stats.avg,
+          borderColor: theme.avgLine,
+          backgroundColor: theme.avgLine,
+          borderWidth: 2.8,
           borderDash: [5, 4],
           tension: 0.3,
-          pointRadius: 0,
+          pointRadius: state.horizonHours === 12 ? 2.5 : 0,
           pointHoverRadius: 5,
           spanGaps: true,
           order: -1
@@ -610,6 +1467,7 @@
       mainChartInstance = new Chart(ctx, {
         type: meta.chartType,
         data: { labels, datasets },
+        plugins: [dayBoundaryPlugin],
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -617,11 +1475,39 @@
           plugins: {
             legend: {
               position: 'bottom',
-              labels: { boxWidth: 10, usePointStyle: true, font: { size: 11 } }
+              labels: {
+                boxWidth: 10,
+                usePointStyle: true,
+                color: theme.legend,
+                font: { size: 11, family: 'Inter, -apple-system, sans-serif' },
+                filter: (item) => item.text !== '__band_min__'
+              }
             },
             tooltip: {
+              backgroundColor: theme.tooltipBg,
+              titleColor: theme.tooltipTitle,
+              bodyColor: theme.tooltipBody,
+              borderColor: theme.tooltipBorder,
+              borderWidth: 1,
+              padding: 10,
+              cornerRadius: 10,
+              filter: (item) => item.dataset.label !== '__band_min__',
               callbacks: {
+                title: (items) => {
+                  if (!items || !items.length) return '';
+                  const idx = items[0].dataIndex;
+                  return formatTableTime(times[idx]);
+                },
                 label: (ctxItem) => {
+                  if (ctxItem.dataset.label === 'Banda mín–máx') {
+                    const idx = ctxItem.dataIndex;
+                    const lo = stats.min[idx];
+                    const hi = stats.max[idx];
+                    if (typeof lo === 'number' && typeof hi === 'number') {
+                      return `Rango: ${lo.toFixed(meta.decimals)}–${hi.toFixed(meta.decimals)} ${meta.unit}`;
+                    }
+                    return null;
+                  }
                   const v = ctxItem.parsed.y;
                   if (v === null || Number.isNaN(v)) return `${ctxItem.dataset.label}: —`;
                   return `${ctxItem.dataset.label}: ${v.toFixed(meta.decimals)} ${meta.unit}`;
@@ -632,12 +1518,20 @@
           scales: {
             x: {
               grid: { display: false },
-              ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8, font: { size: 11 } }
+              ticks: {
+                color: theme.tick,
+                maxRotation: 0,
+                autoSkip: true,
+                maxTicksLimit: state.horizonHours === 12 ? 12 : 8,
+                font: { size: 11 }
+              }
             },
             y: {
               beginAtZero: state.activeVariable !== 'temperature_2m',
-              grid: { color: '#f1f5f9' },
+              grid: { color: theme.grid },
+              border: { display: false },
               ticks: {
+                color: theme.tick,
                 font: { size: 11 },
                 callback: (val) => `${val} ${meta.unit}`
               }
@@ -649,7 +1543,8 @@
 
     function renderRainBarChart() {
       const active = getActiveModelList();
-      const hoursLabel = state.mode === 'fallback' ? '24 h' : `${state.horizonHours} h`;
+      const hoursLabel = getEffectiveHoursLabel();
+      const theme = getChartThemeTokens();
       document.getElementById('rainChartTitle').textContent = `Lluvia acumulada por modelo (${hoursLabel})`;
 
       const labels = [];
@@ -657,7 +1552,7 @@
       const colors = [];
 
       for (const m of active) {
-        const arr = (state.series.precipitation[m.id] || []).filter(v => typeof v === 'number');
+        const arr = getSlicedSeries('precipitation', m.id).filter(v => typeof v === 'number');
         labels.push(m.label);
         values.push(arr.length > 0 ? Number(arr.reduce((a, b) => a + b, 0).toFixed(1)) : 0);
         colors.push(m.color);
@@ -688,6 +1583,12 @@
           plugins: {
             legend: { display: false },
             tooltip: {
+              backgroundColor: theme.tooltipBg,
+              titleColor: theme.tooltipTitle,
+              bodyColor: theme.tooltipBody,
+              borderColor: theme.tooltipBorder,
+              borderWidth: 1,
+              cornerRadius: 10,
               callbacks: {
                 label: (ctxItem) => `${ctxItem.parsed.x.toFixed(1)} mm acumulados`
               }
@@ -696,12 +1597,14 @@
           scales: {
             x: {
               beginAtZero: true,
-              grid: { color: '#f1f5f9' },
-              ticks: { callback: (v) => `${v} mm`, font: { size: 11 } }
+              grid: { color: theme.grid },
+              border: { display: false },
+              ticks: { color: theme.tick, callback: (v) => `${v} mm`, font: { size: 11 } }
             },
             y: {
               grid: { display: false },
-              ticks: { font: { size: 11, weight: '600' } }
+              border: { display: false },
+              ticks: { color: theme.legend, font: { size: 11, weight: '600' } }
             }
           }
         }
@@ -711,7 +1614,8 @@
     function renderTable() {
       const meta = VARIABLES_META[state.activeVariable];
       const active = getActiveModelList();
-      const avgSeries = computeAverageSeries(state.activeVariable);
+      const times = getSlicedTimes();
+      const stats = computeStatsSeries(state.activeVariable);
 
       document.getElementById('tableTitle').textContent = `Detalle hora a hora · ${meta.label} (${meta.unit})`;
 
@@ -719,33 +1623,80 @@
       const tbody = document.getElementById('tableBody');
 
       thead.innerHTML = `<tr>
-        <th class="py-2.5 px-3 font-semibold sticky left-0 bg-slate-100 z-10 whitespace-nowrap">Hora</th>
-        ${active.map(m => `<th class="py-2.5 px-2.5 font-semibold text-right whitespace-nowrap">${m.label}</th>`).join('')}
-        <th class="py-2.5 px-3 font-bold text-right text-slate-900 whitespace-nowrap">Prom.</th>
+        <th class="py-2.5 px-3 font-semibold sticky left-0 bg-slate-100 dark:bg-fjord-darkSurface text-slate-700 dark:text-slate-200 z-10 whitespace-nowrap">Hora</th>
+        ${active.map(m => `<th class="py-2.5 px-2.5 font-semibold text-right whitespace-nowrap text-slate-600 dark:text-slate-300"><span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full shrink-0" style="background-color:${m.color}"></span>${escapeHtml(m.label)}</span></th>`).join('')}
+        <th class="py-2.5 px-3 font-bold text-right text-slate-900 dark:text-sky-200 whitespace-nowrap">Prom.</th>
       </tr>`;
 
-      const rowsHtml = state.times.map((ts, idx) => {
+      if (times.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${active.length + 2}" class="py-6 text-center text-slate-500 dark:text-slate-400">No hay datos horarios disponibles.</td></tr>`;
+        return;
+      }
+
+      const rowsHtml = times.map((ts, idx) => {
+        const isMidnight = idx > 0 && state.horizonHours > 24 && ts.endsWith('T00:00');
+        const rowBorder = isMidnight
+          ? 'border-t-2 border-t-sky-300/80 dark:border-t-sky-600/60'
+          : '';
+
         const cells = active.map(m => {
-          const v = state.series[state.activeVariable][m.id]?.[idx];
+          const v = getSlicedSeries(state.activeVariable, m.id)[idx];
           const txt = typeof v === 'number' ? v.toFixed(meta.decimals) : '—';
-          return `<td class="py-2 px-2.5 text-right tabular-nums text-slate-700 whitespace-nowrap">${txt}</td>`;
+          return `<td class="py-2 px-2.5 text-right tabular-nums text-slate-700 dark:text-slate-300 whitespace-nowrap">${txt}</td>`;
         }).join('');
 
-        const avgVal = avgSeries[idx];
+        const avgVal = stats.avg[idx];
         const avgTxt = typeof avgVal === 'number' ? avgVal.toFixed(meta.decimals) : '—';
 
-        return `<tr class="hover:bg-slate-50">
-          <td class="py-2 px-3 font-medium text-slate-900 sticky left-0 bg-white whitespace-nowrap">${formatTableTime(ts)}</td>
+        return `<tr class="group hover:bg-slate-50 dark:hover:bg-fjord-darkSurface transition-colors ${rowBorder}">
+          <td class="py-2 px-3 font-medium text-slate-900 dark:text-slate-100 sticky left-0 bg-fjord-card dark:bg-fjord-darkCard group-hover:bg-slate-50 dark:group-hover:bg-fjord-darkSurface whitespace-nowrap transition-colors">${formatTableTime(ts)}</td>
           ${cells}
-          <td class="py-2 px-3 text-right font-bold tabular-nums text-slate-900 whitespace-nowrap">${avgTxt}</td>
+          <td class="py-2 px-3 text-right font-bold tabular-nums text-slate-900 dark:text-sky-200 whitespace-nowrap">${avgTxt}</td>
         </tr>`;
       }).join('');
 
       tbody.innerHTML = rowsHtml;
     }
 
+    function renderModelsGuide() {
+      const grid = document.getElementById('modelsGuideGrid');
+      grid.innerHTML = MODELS_GUIDE.map(m => {
+        const isAI = m.type === 'IA';
+        const typeBadge = isAI
+          ? 'bg-violet-100 text-violet-800 border-violet-200 dark:bg-violet-500/20 dark:text-violet-200 dark:border-violet-400/30'
+          : 'bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-500/15 dark:text-sky-200 dark:border-sky-400/30';
+
+        return `
+          <article class="rounded-2xl p-3.5 sm:p-4 bg-slate-50/90 dark:bg-fjord-darkSurface/75 border border-fjord-border dark:border-fjord-darkBorder flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-3 h-3 rounded-full shrink-0 ring-2 ring-white dark:ring-fjord-darkCard" style="background-color:${m.color}"></span>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">${escapeHtml(m.name)}</h3>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${typeBadge}">${escapeHtml(m.type)}</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-medium text-slate-600 dark:text-slate-300">
+              <span class="px-2 py-0.5 rounded-md bg-white dark:bg-fjord-darkCard border border-fjord-border dark:border-fjord-darkBorder">${escapeHtml(m.origin)}</span>
+              <span class="px-2 py-0.5 rounded-md bg-white dark:bg-fjord-darkCard border border-fjord-border dark:border-fjord-darkBorder">${escapeHtml(m.resolution)}</span>
+            </div>
+
+            <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-300 flex-1">
+              ${escapeHtml(m.description)}
+            </p>
+
+            <div class="pt-2 border-t border-fjord-border/80 dark:border-fjord-darkBorder text-[11px] leading-snug text-slate-700 dark:text-slate-200">
+              <span class="font-semibold text-sky-700 dark:text-sky-300">Punto fuerte:</span> ${escapeHtml(m.strength)}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
     function exportCSV() {
+      const loc = getActiveLocation();
       const active = getActiveModelList();
+      const times = getSlicedTimes();
       const headers = ['fecha_hora'];
       for (const varKey of Object.keys(VARIABLES_META)) {
         for (const m of active) {
@@ -754,11 +1705,11 @@
       }
 
       const lines = [headers.join(',')];
-      state.times.forEach((ts, idx) => {
+      times.forEach((ts, idx) => {
         const row = [ts];
         for (const varKey of Object.keys(VARIABLES_META)) {
           for (const m of active) {
-            const v = state.series[varKey][m.id]?.[idx];
+            const v = getSlicedSeries(varKey, m.id)[idx];
             row.push(typeof v === 'number' ? v : '');
           }
         }
@@ -769,42 +1720,266 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `clima_pucon_${state.horizonHours}h.csv`;
+      a.download = `clima_${slugify(loc.name)}_${state.horizonHours}h.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     }
 
+    function updateOverlayButtons() {
+      const avgBtn = document.getElementById('toggleAvgBtn');
+      avgBtn.textContent = state.showAverage ? 'Promedio: ON' : 'Promedio: OFF';
+      avgBtn.className = state.showAverage
+        ? 'min-h-[34px] px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition text-center whitespace-nowrap border-slate-900 dark:border-sky-400 bg-slate-900 dark:bg-sky-500 text-white'
+        : 'min-h-[34px] px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition text-center whitespace-nowrap border-fjord-border dark:border-fjord-darkBorder bg-white dark:bg-fjord-darkSurface text-slate-600 dark:text-slate-300';
+
+      const bandBtn = document.getElementById('toggleBandBtn');
+      bandBtn.textContent = state.showBand ? 'Banda: ON' : 'Banda: OFF';
+      bandBtn.className = state.showBand
+        ? 'min-h-[34px] px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition text-center whitespace-nowrap border-sky-600 dark:border-sky-400 bg-sky-600 dark:bg-sky-500/25 text-white dark:text-sky-200'
+        : 'min-h-[34px] px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition text-center whitespace-nowrap border-fjord-border dark:border-fjord-darkBorder bg-white dark:bg-fjord-darkSurface text-slate-600 dark:text-slate-300';
+    }
+
     function renderAll() {
+      updateLocationChrome();
+      updateHorizonButtons();
+      updateVarTabs();
+      updateOverlayButtons();
+      renderLocationChips();
+      renderHero();
       renderModelPills();
       renderKPIs();
       renderMainChart();
       renderRainBarChart();
       renderTable();
+      refreshIcons();
+    }
 
-      const avgBtn = document.getElementById('toggleAvgBtn');
-      avgBtn.textContent = state.showAverage ? 'Promedio: ON' : 'Promedio: OFF';
-      avgBtn.className = state.showAverage
-        ? 'px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-900 bg-slate-900 text-white transition'
-        : 'px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
+    // Location Modal Logic
+    function openLocationModal() {
+      document.getElementById('locationModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      renderSavedLocationsList();
+      setTimeout(() => {
+        document.getElementById('citySearchInput').focus();
+      }, 60);
+      refreshIcons();
+    }
 
-      if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        window.lucide.createIcons();
+    function closeLocationModal() {
+      document.getElementById('locationModal').classList.add('hidden');
+      document.body.style.overflow = '';
+      document.getElementById('geoFeedback').classList.add('hidden');
+    }
+
+    function addAndSelectLocation(locObj) {
+      const existing = state.savedLocations.find(
+        l => l.id === locObj.id || (Math.abs(l.lat - locObj.lat) < 0.01 && Math.abs(l.lon - locObj.lon) < 0.01)
+      );
+      if (existing) {
+        state.activeLocationId = existing.id;
+      } else {
+        state.savedLocations.push(locObj);
+        state.activeLocationId = locObj.id;
+      }
+      saveLocationsPrefs();
+      closeLocationModal();
+      document.getElementById('citySearchInput').value = '';
+      document.getElementById('searchResults').innerHTML = '';
+      document.getElementById('searchStatus').classList.add('hidden');
+      fetchLiveForecast();
+    }
+
+    function renderSavedLocationsList() {
+      const list = document.getElementById('savedLocationsList');
+      const restoreBtn = document.getElementById('restorePuconBtn');
+      const hasPucon = state.savedLocations.some(l => l.id === DEFAULT_LOCATION.id);
+      restoreBtn.classList.toggle('hidden', hasPucon);
+
+      list.innerHTML = '';
+      for (const loc of state.savedLocations) {
+        const isActive = loc.id === state.activeLocationId;
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between gap-2 p-2.5 rounded-xl border transition ${
+          isActive
+            ? 'bg-sky-50 dark:bg-sky-950/50 border-sky-300 dark:border-sky-600/60'
+            : 'bg-slate-50 dark:bg-fjord-darkSurface border-fjord-border dark:border-fjord-darkBorder'
+        }`;
+
+        const selectBtn = document.createElement('button');
+        selectBtn.type = 'button';
+        selectBtn.className = 'flex-1 min-w-0 text-left';
+        selectBtn.innerHTML = `
+          <p class="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">${escapeHtml(loc.name)}${isActive ? ' <span class="text-sky-600 dark:text-sky-400">· Activa</span>' : ''}</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(loc.region || '')} (${formatCoords(loc.lat, loc.lon)})</p>
+        `;
+        selectBtn.addEventListener('click', () => {
+          state.activeLocationId = loc.id;
+          saveLocationsPrefs();
+          closeLocationModal();
+          fetchLiveForecast();
+        });
+        row.appendChild(selectBtn);
+
+        if (state.savedLocations.length > 1) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'w-8 h-8 rounded-lg inline-flex items-center justify-center text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition shrink-0';
+          delBtn.setAttribute('aria-label', `Eliminar ${loc.name}`);
+          delBtn.innerHTML = '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>';
+          delBtn.addEventListener('click', () => {
+            state.savedLocations = state.savedLocations.filter(l => l.id !== loc.id);
+            const switched = state.activeLocationId === loc.id;
+            if (switched) {
+              state.activeLocationId = state.savedLocations[0].id;
+            }
+            saveLocationsPrefs();
+            renderSavedLocationsList();
+            renderLocationChips();
+            if (switched) {
+              fetchLiveForecast();
+            }
+            refreshIcons();
+          });
+          row.appendChild(delBtn);
+        }
+
+        list.appendChild(row);
+      }
+      refreshIcons();
+    }
+
+    async function searchCities(query) {
+      const statusEl = document.getElementById('searchStatus');
+      const resultsEl = document.getElementById('searchResults');
+      const trimmed = query.trim();
+      if (trimmed.length < 2) {
+        statusEl.classList.add('hidden');
+        resultsEl.innerHTML = '';
+        return;
+      }
+
+      statusEl.textContent = 'Buscando ubicaciones…';
+      statusEl.classList.remove('hidden');
+
+      try {
+        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(trimmed)}&count=6&language=es&format=json`;
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const items = data && Array.isArray(data.results) ? data.results : [];
+
+        if (items.length === 0) {
+          statusEl.textContent = 'No se encontraron coincidencias.';
+          resultsEl.innerHTML = '';
+          return;
+        }
+
+        statusEl.textContent = `${items.length} ${items.length === 1 ? 'resultado' : 'resultados'} · toca para añadir`;
+        resultsEl.innerHTML = '';
+        for (const item of items) {
+          const regionParts = [item.admin1, item.country].filter(Boolean);
+          const region = regionParts.join(', ');
+          const elevText = typeof item.elevation === 'number' ? ` · ${Math.round(item.elevation)} m` : '';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-left p-2.5 rounded-xl border border-fjord-border dark:border-fjord-darkBorder bg-white dark:bg-fjord-darkCard hover:bg-sky-50 dark:hover:bg-fjord-darkSurface transition flex items-center justify-between gap-2';
+          btn.innerHTML = `
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">${escapeHtml(item.name)}</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(region)}${elevText} · ${formatCoords(item.latitude, item.longitude)}</p>
+            </div>
+            <i data-lucide="plus-circle" class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0"></i>
+          `;
+          btn.addEventListener('click', () => {
+            addAndSelectLocation({
+              id: `geo_${item.id || `${item.latitude.toFixed(2)}_${item.longitude.toFixed(2)}`}`,
+              name: item.name,
+              region,
+              lat: Number(item.latitude),
+              lon: Number(item.longitude),
+              countryCode: item.country_code || ''
+            });
+          });
+          resultsEl.appendChild(btn);
+        }
+        refreshIcons();
+      } catch (err) {
+        statusEl.textContent = 'No se pudo consultar el buscador de ubicaciones. Revisa tu conexión.';
+        resultsEl.innerHTML = '';
       }
     }
 
-    // Event listeners
+    function showGeoFeedback(kind, text) {
+      const el = document.getElementById('geoFeedback');
+      el.className = 'text-xs rounded-xl px-3 py-2 border';
+      if (kind === 'error') {
+        el.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800', 'dark:bg-rose-950/50', 'dark:border-rose-800', 'dark:text-rose-200');
+      } else {
+        el.classList.add('bg-sky-50', 'border-sky-200', 'text-sky-800', 'dark:bg-sky-950/50', 'dark:border-sky-800', 'dark:text-sky-200');
+      }
+      el.textContent = text;
+    }
+
+    function handleGeolocation() {
+      if (!navigator.geolocation) {
+        showGeoFeedback('error', 'Tu navegador no soporta geolocalización.');
+        return;
+      }
+      const btn = document.getElementById('geoLocateBtn');
+      const icon = document.getElementById('geoIcon');
+      btn.disabled = true;
+      icon.classList.add('spin');
+      showGeoFeedback('info', 'Obteniendo tu ubicación…');
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          btn.disabled = false;
+          icon.classList.remove('spin');
+          const lat = Number(pos.coords.latitude.toFixed(4));
+          const lon = Number(pos.coords.longitude.toFixed(4));
+          addAndSelectLocation({
+            id: `gps_${lat.toFixed(2)}_${lon.toFixed(2)}`,
+            name: 'Mi ubicación',
+            region: 'GPS del dispositivo',
+            lat,
+            lon,
+            countryCode: ''
+          });
+        },
+        (err) => {
+          btn.disabled = false;
+          icon.classList.remove('spin');
+          if (err && err.code === 1) {
+            showGeoFeedback('error', 'Permiso de ubicación denegado. Puedes buscar tu ciudad manualmente arriba.');
+          } else if (err && err.code === 3) {
+            showGeoFeedback('error', 'Tiempo de espera agotado al obtener tu ubicación.');
+          } else {
+            showGeoFeedback('error', 'No se pudo determinar tu ubicación actual.');
+          }
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+      );
+    }
+
+    // Event Listeners
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      applyTheme(isDarkMode() ? 'light' : 'dark', true);
+    });
+
     document.querySelectorAll('.horizon-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const h = Number(btn.getAttribute('data-horizon'));
         if (!h || h === state.horizonHours) return;
         state.horizonHours = h;
-        document.querySelectorAll('.horizon-btn').forEach(b => {
-          b.className = 'horizon-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg text-slate-300 hover:text-white transition';
-        });
-        btn.className = 'horizon-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-sky-500 text-white transition';
-        fetchLiveForecast();
+        updateHorizonButtons();
+        // Corte instantáneo en memoria sin volver a llamar a la API
+        renderHero();
+        renderKPIs();
+        renderMainChart();
+        renderRainBarChart();
+        renderTable();
       });
     });
 
@@ -813,10 +1988,7 @@
         const v = tab.getAttribute('data-var');
         if (!v || v === state.activeVariable) return;
         state.activeVariable = v;
-        document.querySelectorAll('.var-tab').forEach(t => {
-          t.className = 'var-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition';
-        });
-        tab.className = 'var-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white shrink-0 transition';
+        updateVarTabs();
         renderMainChart();
         renderTable();
       });
@@ -828,22 +2000,62 @@
 
     document.getElementById('toggleAvgBtn').addEventListener('click', () => {
       state.showAverage = !state.showAverage;
+      saveOverlayPrefs();
+      renderAll();
+    });
+
+    document.getElementById('toggleBandBtn').addEventListener('click', () => {
+      state.showBand = !state.showBand;
+      saveOverlayPrefs();
       renderAll();
     });
 
     document.getElementById('selectAllBtn').addEventListener('click', () => {
       state.enabledModels = new Set(state.models.map(m => m.id));
-      savePrefs();
+      saveModelsPrefs();
       renderAll();
     });
 
     document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
 
-    // Inicio
-    loadSavedPrefs();
-    if (window.lucide && typeof window.lucide.createIcons === 'function') {
-      window.lucide.createIcons();
+    document.getElementById('openLocationModalBtn').addEventListener('click', openLocationModal);
+    document.getElementById('addCityChipBtn').addEventListener('click', openLocationModal);
+    document.getElementById('closeLocationModalBtn').addEventListener('click', closeLocationModal);
+    document.getElementById('locationModalBackdrop').addEventListener('click', closeLocationModal);
+
+    document.getElementById('citySearchInput').addEventListener('input', (e) => {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => {
+        searchCities(e.target.value);
+      }, 350);
+    });
+
+    document.getElementById('geoLocateBtn').addEventListener('click', handleGeolocation);
+
+    document.getElementById('restorePuconBtn').addEventListener('click', () => {
+      addAndSelectLocation(DEFAULT_LOCATION);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !document.getElementById('locationModal').classList.contains('hidden')) {
+        closeLocationModal();
+      }
+    });
+
+    // Sync theme toggle icon on initial boot
+    function initThemeIcon() {
+      const btn = document.getElementById('themeToggleBtn');
+      const dark = isDarkMode();
+      btn.innerHTML = `<i data-lucide="${dark ? 'sun' : 'moon'}" class="w-4 h-4"></i>`;
+      btn.setAttribute('aria-label', dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+      btn.setAttribute('title', dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
     }
+
+    // Boot
+    loadSavedPrefs();
+    initThemeIcon();
+    renderModelsGuide();
+    renderAll();
     fetchLiveForecast();
   </script>
 </body>
