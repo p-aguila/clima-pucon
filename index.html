@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Clima Pucón" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Clima Pucón · Comparador Multimodelo en Vivo</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .spin {
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 pb-10">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center shrink-0">
+          <i data-lucide="cloud-rain" class="w-5 h-5 text-sky-300"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight truncate">Clima Pucón · Multimodelo</h1>
+          <p class="text-xs text-slate-300 truncate">39.28°S, 71.95°O · <span id="statusText">Cargando Open-Meteo…</span></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="inline-flex rounded-xl bg-slate-800 p-1 border border-slate-700" role="group" aria-label="Horizonte">
+          <button type="button" data-horizon="24" class="horizon-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-sky-500 text-white transition">24 h</button>
+          <button type="button" data-horizon="48" class="horizon-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg text-slate-300 hover:text-white transition">48 h</button>
+          <button type="button" data-horizon="72" class="horizon-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg text-slate-300 hover:text-white transition">72 h</button>
+        </div>
+
+        <button id="refreshBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-white text-xs font-semibold transition shadow-sm min-h-[36px]">
+          <i id="refreshIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>Actualizar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 pt-4 space-y-4">
+    <!-- Status / Fallback Banner -->
+    <div id="bannerBox" class="hidden rounded-2xl px-4 py-3 text-xs sm:text-sm flex items-start gap-2.5 border">
+      <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+      <div class="flex-1">
+        <p id="bannerMessage" class="font-medium"></p>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Resumen multimodelo">
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-xs">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+          <span>Temp. ahora</span>
+          <i data-lucide="thermometer" class="w-4 h-4 text-rose-500"></i>
+        </div>
+        <p id="kpiTempNow" class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900">—</p>
+        <p id="kpiTempRange" class="mt-0.5 text-xs text-slate-500">Rango: —</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-xs">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+          <span id="kpiRainLabel">Lluvia 24 h</span>
+          <i data-lucide="droplets" class="w-4 h-4 text-sky-500"></i>
+        </div>
+        <p id="kpiRainAvg" class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900">—</p>
+        <p id="kpiRainSpread" class="mt-0.5 text-xs text-slate-500">Entre modelos: —</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-xs">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+          <span>Ráfaga máx.</span>
+          <i data-lucide="wind" class="w-4 h-4 text-amber-500"></i>
+        </div>
+        <p id="kpiGustMax" class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900">—</p>
+        <p id="kpiGustMeta" class="mt-0.5 text-xs text-slate-500">Modelo: —</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-xs">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+          <span>Consenso</span>
+          <i data-lucide="git-compare" class="w-4 h-4 text-emerald-600"></i>
+        </div>
+        <p id="kpiSpread" class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900">—</p>
+        <p id="kpiSpreadNote" class="mt-0.5 text-xs text-slate-500">Dispersión térmica</p>
+      </div>
+    </section>
+
+    <!-- Model Selector Pills -->
+    <section class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Modelos activos (toca para activar/ocultar)</h2>
+        <div class="flex items-center gap-2">
+          <button id="toggleAvgBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-900 bg-slate-900 text-white transition">
+            Promedio: ON
+          </button>
+          <button id="selectAllBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-600 hover:bg-slate-100 transition">
+            Todos
+          </button>
+        </div>
+      </div>
+      <div id="modelPills" class="flex flex-wrap gap-2"></div>
+    </section>
+
+    <!-- Main Interactive Chart -->
+    <section class="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-xs">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 id="mainChartTitle" class="text-sm sm:text-base font-bold text-slate-900">Temperatura por hora (°C)</h2>
+          <p id="mainChartSubtitle" class="text-xs text-slate-500">Comparación directa de curvas horarias en Pucón</p>
+        </div>
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar max-w-full" role="tablist" aria-label="Variable meteorológica">
+          <button type="button" data-var="temperature_2m" class="var-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white shrink-0 transition">Temp. °C</button>
+          <button type="button" data-var="precipitation" class="var-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition">Lluvia mm</button>
+          <button type="button" data-var="wind_speed_10m" class="var-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition">Viento</button>
+          <button type="button" data-var="wind_gusts_10m" class="var-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition">Ráfagas</button>
+        </div>
+      </div>
+
+      <div class="relative h-72 sm:h-80 w-full">
+        <canvas id="mainChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Secondary Chart: Total Precipitation by Model -->
+    <section class="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-xs">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 id="rainChartTitle" class="text-sm sm:text-base font-bold text-slate-900">Lluvia acumulada por modelo (24 h)</h2>
+          <p class="text-xs text-slate-500">Suma total proyectada en milímetros para el horizonte elegido</p>
+        </div>
+      </div>
+      <div class="relative h-56 sm:h-64 w-full">
+        <canvas id="rainBarChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Hourly Comparison Table -->
+    <section class="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 shadow-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 id="tableTitle" class="text-sm sm:text-base font-bold text-slate-900">Detalle hora a hora · Temperatura (°C)</h2>
+          <p class="text-xs text-slate-500">Desliza horizontalmente en iPhone para ver todos los modelos</p>
+        </div>
+        <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Exportar CSV</span>
+        </button>
+      </div>
+
+      <div class="overflow-x-auto -mx-3.5 sm:mx-0 px-3.5 sm:px-0">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead id="tableHead" class="bg-slate-100 text-slate-600 uppercase text-[11px]"></thead>
+          <tbody id="tableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Chilean Regional Models Links -->
+    <section class="bg-slate-900 text-slate-100 rounded-2xl p-4 sm:p-5">
+      <div class="flex items-center gap-2 mb-2">
+        <i data-lucide="map" class="w-4 h-4 text-sky-400"></i>
+        <h2 class="text-sm font-bold">Modelos regionales de alta resolución (Chile / Cono Sur)</h2>
+      </div>
+      <p class="text-xs text-slate-300 mb-3">Estos modelos WRF locales no tienen API abierta en Open-Meteo, pero complementan muy bien a los 7 globales para la precordillera de Pucón:</p>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+        <a href="https://pronosticosmn.cr2.cl/chile/" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+          <div>
+            <p class="font-semibold text-white">WRF-SMN 4 km (CR2)</p>
+            <p class="text-slate-400 text-[11px]">Mapa interactivo e isoterma 0 °C</p>
+          </div>
+          <i data-lucide="external-link" class="w-4 h-4 text-sky-400 shrink-0"></i>
+        </a>
+        <a href="https://climatologia.meteochile.gob.cl/application/index/menuTematicoModeloSatelite" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+          <div>
+            <p class="font-semibold text-white">WRF-DMC (MeteoChile)</p>
+            <p class="text-slate-400 text-[11px]">Meteogramas oficiales a 5 días</p>
+          </div>
+          <i data-lucide="external-link" class="w-4 h-4 text-sky-400 shrink-0"></i>
+        </a>
+        <a href="https://meteoarmada.directemar.cl/meteo/site/edic/base/port/Modelo.html" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+          <div>
+            <p class="font-semibold text-white">WRF MeteoArmada</p>
+            <p class="text-slate-400 text-[11px]">Presión, lluvia y viento zona sur</p>
+          </div>
+          <i data-lucide="external-link" class="w-4 h-4 text-sky-400 shrink-0"></i>
+        </a>
+      </div>
+    </section>
+
+    <footer class="text-center text-[11px] text-slate-400 pt-1">
+      Datos meteorológicos abiertos provistos en tiempo real por Open-Meteo (licencia CC BY 4.0) · Coordenadas de Pucón (-39.2822, -71.9543).
+    </footer>
+  </main>
+
+  <script>
+    const PUCON_LAT = -39.2822;
+    const PUCON_LON = -71.9543;
+    const TIMEZONE = 'America/Santiago';
+
+    const LIVE_MODELS = [
+      { id: 'ecmwf_ifs025', label: 'ECMWF IFS', color: '#2563eb' },
+      { id: 'ecmwf_aifs025_single', label: 'AIFS (IA)', color: '#7c3aed' },
+      { id: 'gfs_seamless', label: 'NOAA GFS', color: '#dc2626' },
+      { id: 'icon_global', label: 'DWD ICON', color: '#059669' },
+      { id: 'ukmo_global_deterministic_10km', label: 'UKMO 10km', color: '#d97706' },
+      { id: 'meteofrance_arpege_world025', label: 'ARPEGE', color: '#db2777' },
+      { id: 'gem_global', label: 'GEM Canadá', color: '#0891b2' }
+    ];
+
+    const FALLBACK_MODELS = [
+      { id: 'ecmwf_ifs025', label: 'ECMWF (Meteored)', color: '#2563eb' },
+      { id: 'google_clima_ref', label: 'Google Clima', color: '#059669' }
+    ];
+
+    const VARIABLES_META = {
+      temperature_2m: { label: 'Temperatura', unit: '°C', decimals: 1, chartType: 'line' },
+      precipitation: { label: 'Precipitación', unit: 'mm/h', decimals: 1, chartType: 'bar' },
+      wind_speed_10m: { label: 'Viento sostenido', unit: 'km/h', decimals: 0, chartType: 'line' },
+      wind_gusts_10m: { label: 'Ráfagas de viento', unit: 'km/h', decimals: 0, chartType: 'line' }
+    };
+
+    // Respaldo verificado del lunes 21 de diciembre de 2026 (solo si no hay conexión a Open-Meteo)
+    const FALLBACK_DATA = {
+      times: [
+        '2026-12-21T01:00','2026-12-21T02:00','2026-12-21T03:00','2026-12-21T04:00',
+        '2026-12-21T05:00','2026-12-21T06:00','2026-12-21T07:00','2026-12-21T08:00',
+        '2026-12-21T09:00','2026-12-21T10:00','2026-12-21T11:00','2026-12-21T12:00',
+        '2026-12-21T13:00','2026-12-21T14:00','2026-12-21T15:00','2026-12-21T16:00',
+        '2026-12-21T17:00','2026-12-21T18:00','2026-12-21T19:00','2026-12-21T20:00',
+        '2026-12-21T21:00','2026-12-21T22:00','2026-12-21T23:00','2026-12-22T00:00'
+      ],
+      series: {
+        temperature_2m: {
+          ecmwf_ifs025: [15,15,15,15,15,15,14,14,14,14,15,16,17,18,18,18,18,18,17,16,15,14,14,13],
+          google_clima_ref: [15,16,16,16,16,15,14,13,13,13,14,16,17,17,18,18,18,18,18,17,16,15,14,null]
+        },
+        precipitation: {
+          ecmwf_ifs025: [0,0,0,0,0,0.4,1.8,4.4,2.2,0.9,0.4,0.7,1.3,2.7,3.1,1.2,1.0,0.5,0.3,0.4,0.2,0,0.1,0.2],
+          google_clima_ref: [null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
+        },
+        wind_speed_10m: {
+          ecmwf_ifs025: [1,2,1,3,6,6,5,7,10,9,10,13,14,16,16,18,19,17,15,14,10,5,6,10],
+          google_clima_ref: [8,8,10,11,13,11,13,11,11,11,13,14,16,16,18,18,18,18,14,11,11,8,6,null]
+        },
+        wind_gusts_10m: {
+          ecmwf_ifs025: [20,17,17,20,25,28,28,30,32,32,41,43,42,45,45,50,52,50,45,41,37,29,24,29],
+          google_clima_ref: [null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
+        }
+      }
+    };
+
+    const state = {
+      horizonHours: 24,
+      activeVariable: 'temperature_2m',
+      mode: 'live',
+      models: LIVE_MODELS,
+      enabledModels: new Set(LIVE_MODELS.map(m => m.id)),
+      showAverage: true,
+      times: [],
+      series: {
+        temperature_2m: {},
+        precipitation: {},
+        wind_speed_10m: {},
+        wind_gusts_10m: {}
+      },
+      lastUpdated: '',
+      loading: false
+    };
+
+    let mainChartInstance = null;
+    let rainChartInstance = null;
+
+    function loadSavedPrefs() {
+      try {
+        const saved = localStorage.getItem('pucon_models_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.enabledModels = new Set(parsed);
+          }
+        }
+      } catch (e) {
+        // Ignorar si localStorage está bloqueado
+      }
+    }
+
+    function savePrefs() {
+      if (state.mode !== 'live') return;
+      try {
+        localStorage.setItem('pucon_models_v1', JSON.stringify(Array.from(state.enabledModels)));
+      } catch (e) {
+        // Ignorar si localStorage está bloqueado
+      }
+    }
+
+    function showBanner(kind, text) {
+      const box = document.getElementById('bannerBox');
+      const msg = document.getElementById('bannerMessage');
+      box.classList.remove('hidden', 'bg-amber-50', 'border-amber-200', 'text-amber-900', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+      if (kind === 'warn') {
+        box.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
+      } else {
+        box.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+      }
+      msg.textContent = text;
+    }
+
+    function hideBanner() {
+      document.getElementById('bannerBox').classList.add('hidden');
+    }
+
+    function setLoading(isLoading) {
+      state.loading = isLoading;
+      const icon = document.getElementById('refreshIcon');
+      const btn = document.getElementById('refreshBtn');
+      if (isLoading) {
+        icon.classList.add('spin');
+        btn.disabled = true;
+        btn.classList.add('opacity-75');
+      } else {
+        icon.classList.remove('spin');
+        btn.disabled = false;
+        btn.classList.remove('opacity-75');
+      }
+    }
+
+    function formatShortHour(isoStr) {
+      if (!isoStr || !isoStr.includes('T')) return isoStr || '';
+      const [datePart, timePart] = isoStr.split('T');
+      const day = datePart.slice(8, 10);
+      return state.horizonHours > 24 ? `${day}/${datePart.slice(5, 7)} ${timePart.slice(0, 5)}` : timePart.slice(0, 5);
+    }
+
+    function formatTableTime(isoStr) {
+      if (!isoStr || !isoStr.includes('T')) return isoStr || '';
+      const [datePart, timePart] = isoStr.split('T');
+      return `${datePart.slice(8, 10)}/${datePart.slice(5, 7)} ${timePart.slice(0, 5)}`;
+    }
+
+    function getActiveModelList() {
+      return state.models.filter(m => state.enabledModels.has(m.id));
+    }
+
+    function extractSeries(hourly, variable, modelId, length) {
+      const keyed = hourly[`${variable}_${modelId}`];
+      if (Array.isArray(keyed)) return keyed;
+      if (Array.isArray(hourly[variable])) return hourly[variable];
+      return new Array(length).fill(null);
+    }
+
+    async function fetchLiveForecast() {
+      setLoading(true);
+      document.getElementById('statusText').textContent = 'Actualizando desde Open-Meteo…';
+      const params = new URLSearchParams({
+        latitude: PUCON_LAT.toFixed(4),
+        longitude: PUCON_LON.toFixed(4),
+        hourly: Object.keys(VARIABLES_META).join(','),
+        models: LIVE_MODELS.map(m => m.id).join(','),
+        timezone: TIMEZONE,
+        forecast_hours: String(state.horizonHours)
+      });
+      const url = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
+
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        const hourly = data && data.hourly ? data.hourly : null;
+        if (!hourly || !Array.isArray(hourly.time) || hourly.time.length === 0) {
+          throw new Error('Respuesta sin datos horarios');
+        }
+
+        state.mode = 'live';
+        state.models = LIVE_MODELS;
+        // Asegurar que haya al menos un modelo activo compatible
+        const validIds = new Set(LIVE_MODELS.map(m => m.id));
+        const kept = Array.from(state.enabledModels).filter(id => validIds.has(id));
+        state.enabledModels = new Set(kept.length > 0 ? kept : LIVE_MODELS.map(m => m.id));
+
+        state.times = hourly.time;
+        for (const varKey of Object.keys(VARIABLES_META)) {
+          state.series[varKey] = {};
+          for (const m of LIVE_MODELS) {
+            state.series[varKey][m.id] = extractSeries(hourly, varKey, m.id, hourly.time.length);
+          }
+        }
+
+        const now = new Date();
+        state.lastUpdated = now.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+        document.getElementById('statusText').textContent = `En vivo · actualizado ${state.lastUpdated}`;
+        hideBanner();
+      } catch (err) {
+        // Activar respaldo verificado del 21 dic 2026 para que nunca quede en blanco sin internet
+        state.mode = 'fallback';
+        state.models = FALLBACK_MODELS;
+        state.enabledModels = new Set(FALLBACK_MODELS.map(m => m.id));
+        state.times = FALLBACK_DATA.times.slice();
+        state.series = JSON.parse(JSON.stringify(FALLBACK_DATA.series));
+        document.getElementById('statusText').textContent = 'Modo respaldo (21 dic 2026)';
+        showBanner('warn', 'No se pudo conectar en vivo con Open-Meteo ahora. Se muestra el respaldo verificado del 21 dic 2026; pulsa "Actualizar" cuando tengas conexión.');
+      } finally {
+        setLoading(false);
+        renderAll();
+      }
+    }
+
+    function computeAverageSeries(varKey) {
+      const active = getActiveModelList();
+      return state.times.map((_, idx) => {
+        const vals = [];
+        for (const m of active) {
+          const v = state.series[varKey][m.id]?.[idx];
+          if (typeof v === 'number' && !Number.isNaN(v)) vals.push(v);
+        }
+        if (vals.length === 0) return null;
+        return vals.reduce((a, b) => a + b, 0) / vals.length;
+      });
+    }
+
+    function renderModelPills() {
+      const container = document.getElementById('modelPills');
+      container.innerHTML = '';
+      for (const m of state.models) {
+        const active = state.enabledModels.has(m.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition min-h-[34px] ${
+          active
+            ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+            : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
+        }`;
+        btn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${m.color}; opacity:${active ? 1 : 0.35}"></span><span>${m.label}</span>`;
+        btn.addEventListener('click', () => {
+          if (state.enabledModels.has(m.id)) {
+            if (state.enabledModels.size > 1) {
+              state.enabledModels.delete(m.id);
+            }
+          } else {
+            state.enabledModels.add(m.id);
+          }
+          savePrefs();
+          renderAll();
+        });
+        container.appendChild(btn);
+      }
+    }
+
+    function renderKPIs() {
+      const active = getActiveModelList();
+      const hoursLabel = state.mode === 'fallback' ? '24 h' : `${state.horizonHours} h`;
+      document.getElementById('kpiRainLabel').textContent = `Lluvia ${hoursLabel}`;
+
+      // 1. Temperatura ahora y rango
+      const tempAvgSeries = computeAverageSeries('temperature_2m');
+      const firstTemp = tempAvgSeries.find(v => typeof v === 'number');
+      let minT = Infinity;
+      let maxT = -Infinity;
+      for (const m of active) {
+        for (const v of (state.series.temperature_2m[m.id] || [])) {
+          if (typeof v === 'number') {
+            if (v < minT) minT = v;
+            if (v > maxT) maxT = v;
+          }
+        }
+      }
+      document.getElementById('kpiTempNow').textContent = typeof firstTemp === 'number' ? `${firstTemp.toFixed(1)} °C` : '—';
+      document.getElementById('kpiTempRange').textContent = Number.isFinite(minT) ? `Rango: ${minT.toFixed(0)}° a ${maxT.toFixed(0)} °C` : 'Rango: —';
+
+      // 2. Lluvia acumulada por modelo
+      const rainTotals = [];
+      for (const m of active) {
+        const arr = (state.series.precipitation[m.id] || []).filter(v => typeof v === 'number');
+        if (arr.length > 0) {
+          rainTotals.push(arr.reduce((a, b) => a + b, 0));
+        }
+      }
+      if (rainTotals.length > 0) {
+        const avgRain = rainTotals.reduce((a, b) => a + b, 0) / rainTotals.length;
+        const minR = Math.min(...rainTotals);
+        const maxR = Math.max(...rainTotals);
+        document.getElementById('kpiRainAvg').textContent = `${avgRain.toFixed(1)} mm`;
+        document.getElementById('kpiRainSpread').textContent = rainTotals.length > 1
+          ? `Entre modelos: ${minR.toFixed(1)}–${maxR.toFixed(1)} mm`
+          : `1 modelo con dato mm`;
+      } else {
+        document.getElementById('kpiRainAvg').textContent = '—';
+        document.getElementById('kpiRainSpread').textContent = 'Sin datos de lluvia';
+      }
+
+      // 3. Ráfaga máxima
+      let maxGust = -Infinity;
+      let maxGustModel = '';
+      let maxGustHour = '';
+      for (const m of active) {
+        const arr = state.series.wind_gusts_10m[m.id] || [];
+        arr.forEach((v, idx) => {
+          if (typeof v === 'number' && v > maxGust) {
+            maxGust = v;
+            maxGustModel = m.label;
+            maxGustHour = formatShortHour(state.times[idx]);
+          }
+        });
+      }
+      if (Number.isFinite(maxGust)) {
+        document.getElementById('kpiGustMax').textContent = `${Math.round(maxGust)} km/h`;
+        document.getElementById('kpiGustMeta').textContent = `${maxGustModel} (${maxGustHour})`;
+      } else {
+        document.getElementById('kpiGustMax').textContent = '—';
+        document.getElementById('kpiGustMeta').textContent = 'Sin datos de ráfagas';
+      }
+
+      // 4. Consenso / dispersión térmica
+      let maxDiff = 0;
+      for (let i = 0; i < state.times.length; i++) {
+        const vals = active
+          .map(m => state.series.temperature_2m[m.id]?.[i])
+          .filter(v => typeof v === 'number');
+        if (vals.length >= 2) {
+          const diff = Math.max(...vals) - Math.min(...vals);
+          if (diff > maxDiff) maxDiff = diff;
+        }
+      }
+      if (active.length >= 2) {
+        document.getElementById('kpiSpread').textContent = `±${(maxDiff / 2).toFixed(1)} °C`;
+        document.getElementById('kpiSpreadNote').textContent = maxDiff <= 2.5 ? 'Alto acuerdo térmico' : 'Diferencia moderada';
+      } else {
+        document.getElementById('kpiSpread').textContent = '1 modelo';
+        document.getElementById('kpiSpreadNote').textContent = 'Activa 2+ para comparar';
+      }
+    }
+
+    function renderMainChart() {
+      const meta = VARIABLES_META[state.activeVariable];
+      const active = getActiveModelList();
+      const labels = state.times.map(formatShortHour);
+
+      document.getElementById('mainChartTitle').textContent = `${meta.label} por hora (${meta.unit})`;
+      document.getElementById('mainChartSubtitle').textContent = `${active.length} ${active.length === 1 ? 'modelo activo' : 'modelos activos'} · Pucón`;
+
+      const datasets = active.map(m => {
+        const base = {
+          label: m.label,
+          data: state.series[state.activeVariable][m.id] || [],
+          borderColor: m.color,
+          backgroundColor: meta.chartType === 'bar' ? `${m.color}aa` : `${m.color}18`,
+          borderWidth: 2,
+          tension: 0.3,
+          pointRadius: state.horizonHours > 24 ? 0 : 2.5,
+          pointHoverRadius: 5,
+          spanGaps: true
+        };
+        if (meta.chartType === 'bar') {
+          base.borderRadius = 3;
+          base.borderWidth = 0;
+        }
+        return base;
+      });
+
+      if (state.showAverage && active.length >= 2) {
+        datasets.push({
+          type: 'line',
+          label: 'Promedio',
+          data: computeAverageSeries(state.activeVariable),
+          borderColor: '#0f172a',
+          backgroundColor: '#0f172a',
+          borderWidth: 3,
+          borderDash: [5, 4],
+          tension: 0.3,
+          pointRadius: 0,
+          pointHoverRadius: 5,
+          spanGaps: true,
+          order: -1
+        });
+      }
+
+      if (mainChartInstance) {
+        mainChartInstance.destroy();
+      }
+
+      const ctx = document.getElementById('mainChart').getContext('2d');
+      mainChartInstance = new Chart(ctx, {
+        type: meta.chartType,
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 10, usePointStyle: true, font: { size: 11 } }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctxItem) => {
+                  const v = ctxItem.parsed.y;
+                  if (v === null || Number.isNaN(v)) return `${ctxItem.dataset.label}: —`;
+                  return `${ctxItem.dataset.label}: ${v.toFixed(meta.decimals)} ${meta.unit}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8, font: { size: 11 } }
+            },
+            y: {
+              beginAtZero: state.activeVariable !== 'temperature_2m',
+              grid: { color: '#f1f5f9' },
+              ticks: {
+                font: { size: 11 },
+                callback: (val) => `${val} ${meta.unit}`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderRainBarChart() {
+      const active = getActiveModelList();
+      const hoursLabel = state.mode === 'fallback' ? '24 h' : `${state.horizonHours} h`;
+      document.getElementById('rainChartTitle').textContent = `Lluvia acumulada por modelo (${hoursLabel})`;
+
+      const labels = [];
+      const values = [];
+      const colors = [];
+
+      for (const m of active) {
+        const arr = (state.series.precipitation[m.id] || []).filter(v => typeof v === 'number');
+        labels.push(m.label);
+        values.push(arr.length > 0 ? Number(arr.reduce((a, b) => a + b, 0).toFixed(1)) : 0);
+        colors.push(m.color);
+      }
+
+      if (rainChartInstance) {
+        rainChartInstance.destroy();
+      }
+
+      const ctx = document.getElementById('rainBarChart').getContext('2d');
+      rainChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Acumulado (mm)',
+            data: values,
+            backgroundColor: colors.map(c => `${c}cc`),
+            borderColor: colors,
+            borderWidth: 1,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctxItem) => `${ctxItem.parsed.x.toFixed(1)} mm acumulados`
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              grid: { color: '#f1f5f9' },
+              ticks: { callback: (v) => `${v} mm`, font: { size: 11 } }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { font: { size: 11, weight: '600' } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderTable() {
+      const meta = VARIABLES_META[state.activeVariable];
+      const active = getActiveModelList();
+      const avgSeries = computeAverageSeries(state.activeVariable);
+
+      document.getElementById('tableTitle').textContent = `Detalle hora a hora · ${meta.label} (${meta.unit})`;
+
+      const thead = document.getElementById('tableHead');
+      const tbody = document.getElementById('tableBody');
+
+      thead.innerHTML = `<tr>
+        <th class="py-2.5 px-3 font-semibold sticky left-0 bg-slate-100 z-10 whitespace-nowrap">Hora</th>
+        ${active.map(m => `<th class="py-2.5 px-2.5 font-semibold text-right whitespace-nowrap">${m.label}</th>`).join('')}
+        <th class="py-2.5 px-3 font-bold text-right text-slate-900 whitespace-nowrap">Prom.</th>
+      </tr>`;
+
+      const rowsHtml = state.times.map((ts, idx) => {
+        const cells = active.map(m => {
+          const v = state.series[state.activeVariable][m.id]?.[idx];
+          const txt = typeof v === 'number' ? v.toFixed(meta.decimals) : '—';
+          return `<td class="py-2 px-2.5 text-right tabular-nums text-slate-700 whitespace-nowrap">${txt}</td>`;
+        }).join('');
+
+        const avgVal = avgSeries[idx];
+        const avgTxt = typeof avgVal === 'number' ? avgVal.toFixed(meta.decimals) : '—';
+
+        return `<tr class="hover:bg-slate-50">
+          <td class="py-2 px-3 font-medium text-slate-900 sticky left-0 bg-white whitespace-nowrap">${formatTableTime(ts)}</td>
+          ${cells}
+          <td class="py-2 px-3 text-right font-bold tabular-nums text-slate-900 whitespace-nowrap">${avgTxt}</td>
+        </tr>`;
+      }).join('');
+
+      tbody.innerHTML = rowsHtml;
+    }
+
+    function exportCSV() {
+      const active = getActiveModelList();
+      const headers = ['fecha_hora'];
+      for (const varKey of Object.keys(VARIABLES_META)) {
+        for (const m of active) {
+          headers.push(`${varKey}_${m.id}`);
+        }
+      }
+
+      const lines = [headers.join(',')];
+      state.times.forEach((ts, idx) => {
+        const row = [ts];
+        for (const varKey of Object.keys(VARIABLES_META)) {
+          for (const m of active) {
+            const v = state.series[varKey][m.id]?.[idx];
+            row.push(typeof v === 'number' ? v : '');
+          }
+        }
+        lines.push(row.join(','));
+      });
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `clima_pucon_${state.horizonHours}h.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function renderAll() {
+      renderModelPills();
+      renderKPIs();
+      renderMainChart();
+      renderRainBarChart();
+      renderTable();
+
+      const avgBtn = document.getElementById('toggleAvgBtn');
+      avgBtn.textContent = state.showAverage ? 'Promedio: ON' : 'Promedio: OFF';
+      avgBtn.className = state.showAverage
+        ? 'px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-900 bg-slate-900 text-white transition'
+        : 'px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 transition';
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    // Event listeners
+    document.querySelectorAll('.horizon-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const h = Number(btn.getAttribute('data-horizon'));
+        if (!h || h === state.horizonHours) return;
+        state.horizonHours = h;
+        document.querySelectorAll('.horizon-btn').forEach(b => {
+          b.className = 'horizon-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg text-slate-300 hover:text-white transition';
+        });
+        btn.className = 'horizon-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-sky-500 text-white transition';
+        fetchLiveForecast();
+      });
+    });
+
+    document.querySelectorAll('.var-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const v = tab.getAttribute('data-var');
+        if (!v || v === state.activeVariable) return;
+        state.activeVariable = v;
+        document.querySelectorAll('.var-tab').forEach(t => {
+          t.className = 'var-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 transition';
+        });
+        tab.className = 'var-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white shrink-0 transition';
+        renderMainChart();
+        renderTable();
+      });
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', () => {
+      fetchLiveForecast();
+    });
+
+    document.getElementById('toggleAvgBtn').addEventListener('click', () => {
+      state.showAverage = !state.showAverage;
+      renderAll();
+    });
+
+    document.getElementById('selectAllBtn').addEventListener('click', () => {
+      state.enabledModels = new Set(state.models.map(m => m.id));
+      savePrefs();
+      renderAll();
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
+
+    // Inicio
+    loadSavedPrefs();
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+    fetchLiveForecast();
+  </script>
+</body>
+</html>
