@@ -187,7 +187,9 @@
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1 min-w-0">
               <h1 id="headerCityTitle" class="text-sm sm:text-base font-bold tracking-tight leading-tight text-slate-900 dark:text-slate-100 truncate">Pucón</h1>
-              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0"></i>
+              <span id="headerLocationChevron" class="inline-flex shrink-0">
+                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0"></i>
+              </span>
             </div>
             <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate leading-tight mt-0.5">
               <span id="headerCoords">39.28°S, 71.95°O</span> · <span id="statusText">Cargando Open-Meteo…</span>
@@ -221,6 +223,7 @@
 
       <!-- Row 2 (mobile full-width grid) / inline on desktop: Horizon segmented control -->
       <div
+        id="horizonControlGroup"
         class="grid grid-cols-4 md:inline-flex w-full md:w-auto rounded-xl bg-slate-200/75 dark:bg-fjord-darkBg/90 p-1 border border-fjord-border dark:border-fjord-darkBorder shrink-0 gap-1"
         role="group"
         aria-label="Horizonte temporal"
@@ -481,6 +484,10 @@
         </div>
       </div>
     </section>
+
+    <footer id="appFooter" class="text-center text-[11px] text-slate-500 dark:text-slate-400 pt-1 pb-2 leading-relaxed">
+      Datos meteorológicos abiertos provistos en tiempo real por Open-Meteo (licencia CC BY 4.0) · Coordenadas de Pucón (-39.2822, -71.9543).
+    </footer>
     </div>
     <!-- END TAB 1: MODELOS GLOBALES -->
 
@@ -631,12 +638,21 @@
           </a>
         </div>
       </section>
+
+      <footer id="localFooter" class="rounded-2xl p-4 sm:p-5 bg-fjord-card/90 dark:bg-fjord-darkCard/90 border border-fjord-border dark:border-fjord-darkBorder shadow-sm text-[11px] leading-relaxed text-slate-600 dark:text-slate-400 space-y-2.5">
+        <p class="font-semibold text-slate-800 dark:text-slate-200 uppercase tracking-wider text-[10px]">Fuentes y citaciones del monitoreo local</p>
+        <p id="localCitationRedMeteo">
+          <strong class="text-slate-800 dark:text-slate-200">RedMeteo:</strong> Red Meteorológica Aficionada de Chile. (2019). <em>Sitio web RedMeteo. Red Ciudadana De Estaciones Meteorológicas</em>. Consultado desde <a href="https://www.redmeteo.cl/" target="_blank" rel="noopener noreferrer" class="underline hover:text-sky-600 dark:hover:text-sky-400">https://www.redmeteo.cl/</a>
+        </p>
+        <p id="localCitationDmc">
+          <strong class="text-slate-800 dark:text-slate-200">DMC:</strong> Dirección Meteorológica de Chile (DMC), Subdirección de Climatología y Meteorología Aplicada. <em>Portal de Servicios Climáticos (Red de Estaciones Automáticas EMA y Modelo Regional WRF)</em>. Consultado desde <a href="https://climatologia.meteochile.gob.cl/" target="_blank" rel="noopener noreferrer" class="underline hover:text-sky-600 dark:hover:text-sky-400">https://climatologia.meteochile.gob.cl/</a>
+        </p>
+        <p class="text-[10px] text-slate-500 dark:text-slate-500 pt-1 border-t border-fjord-border/70 dark:border-fjord-darkBorder">
+          Estimaciones complementarias de cuenca e indicadores de precordillera (isoterma 0 °C, probabilidad de lluvia, presión, nubosidad baja y respaldo de Sector Cordillera): Open-Meteo (licencia CC BY 4.0) · Coordenadas fijas de Pucón (-39.2822, -71.9543).
+        </p>
+      </footer>
     </div>
     <!-- END TAB 2: LOCAL · PUCÓN -->
-
-    <footer id="appFooter" class="text-center text-[11px] text-slate-500 dark:text-slate-400 pt-1 pb-2 leading-relaxed">
-      Datos meteorológicos abiertos provistos en tiempo real por Open-Meteo (licencia CC BY 4.0) · Coordenadas de Pucón (-39.2822, -71.9543).
-    </footer>
   </main>
 
   <!-- Location Manager Modal -->
@@ -1272,12 +1288,32 @@
     }
 
     function updateLocationChrome() {
-      const loc = getActiveLocation();
-      document.title = `Clima ${loc.name} · Comparador Multimodelo en Vivo`;
+      const isLocal = state.activeTab === 'local';
+      const loc = isLocal ? DEFAULT_LOCATION : getActiveLocation();
+      const locBtn = document.getElementById('openLocationModalBtn');
+      const chevron = document.getElementById('headerLocationChevron');
+
+      document.title = isLocal
+        ? `Local · Pucón · Monitoreo de Cuenca`
+        : `Clima ${loc.name} · Comparador Multimodelo en Vivo`;
       document.getElementById('headerCityTitle').textContent = loc.name;
       document.getElementById('headerCoords').textContent = formatCoords(loc.lat, loc.lon);
-      document.getElementById('appFooter').textContent =
-        `Datos meteorológicos abiertos provistos en tiempo real por Open-Meteo (licencia CC BY 4.0) · Coordenadas de ${loc.name} (${loc.lat.toFixed(4)}, ${loc.lon.toFixed(4)}).`;
+
+      if (chevron) {
+        chevron.style.display = isLocal ? 'none' : '';
+      }
+      if (locBtn) {
+        locBtn.disabled = isLocal;
+        locBtn.classList.toggle('cursor-default', isLocal);
+        locBtn.classList.toggle('hover:bg-slate-100/80', !isLocal);
+        locBtn.classList.toggle('dark:hover:bg-fjord-darkSurface/80', !isLocal);
+        locBtn.setAttribute('aria-label', isLocal ? 'Ubicación fija: Pucón' : 'Cambiar ubicación geográfica');
+      }
+
+      if (!isLocal) {
+        document.getElementById('appFooter').textContent =
+          `Datos meteorológicos abiertos provistos en tiempo real por Open-Meteo (licencia CC BY 4.0) · Coordenadas de ${loc.name} (${loc.lat.toFixed(4)}, ${loc.lon.toFixed(4)}).`;
+      }
     }
 
     function updateHorizonButtons() {
@@ -2519,6 +2555,13 @@
       globalBtn.className = isLocal ? idleClass : activeClass;
       localBtn.className = isLocal ? activeClass : idleClass;
 
+      // Ocultar selector 12/24/48/72 h en Local · Pucón y fijar encabezado a Pucón
+      const horizonGroup = document.getElementById('horizonControlGroup');
+      if (horizonGroup) {
+        horizonGroup.style.display = isLocal ? 'none' : '';
+      }
+      updateLocationChrome();
+
       if (isLocal) {
         updateLocalVarTabs();
         if (!state.localLoaded && !state.localLoading) {
@@ -2748,7 +2791,7 @@
           : 'border-fjord-border dark:border-fjord-darkBorder bg-slate-50/80 dark:bg-fjord-darkSurface/75';
         const statusPill = liveSt
           ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">Estación ${escapeHtml(liveSt.code)}</span>`
-          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white dark:bg-fjord-darkCard border border-fjord-border dark:border-fjord-darkBorder text-slate-600 dark:text-slate-300">${escapeHtml(p.stationCodes.join(' / '))}</span>`;
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white dark:bg-fjord-darkCard border border-fjord-border dark:border-fjord-darkBorder text-slate-600 dark:text-slate-300">Modelo · ${escapeHtml(p.stationCodes.join(' / '))} sin EMA</span>`;
 
         const rainHighlight = (liveSt && liveSt.rain_recent_mm > 0.1) || (typeof cur.precipitation === 'number' && cur.precipitation > 0.1)
           ? 'text-sky-600 dark:text-sky-300 font-bold'
@@ -2788,8 +2831,10 @@
       }).join('');
     }
 
+    const LOCAL_HORIZON_HOURS = 24;
+
     function renderLocalPrecordilleraKPIs() {
-      const h = state.horizonHours;
+      const h = LOCAL_HORIZON_HOURS;
       const prec = state.localPrec;
       document.getElementById('localKpiProbLabel').textContent = `Prob. lluvia ${h} h`;
 
@@ -2875,7 +2920,7 @@
     };
 
     function renderLocalChart() {
-      const h = state.horizonHours;
+      const h = LOCAL_HORIZON_HOURS;
       const theme = getChartThemeTokens();
       const titleEl = document.getElementById('localChartTitle');
       const subtitleEl = document.getElementById('localChartSubtitle');
@@ -2891,7 +2936,11 @@
         const pm = state.localPriorityModels;
         const times = (pm?.time || []).slice(0, h);
         labels = times.map(formatShortHour);
-        const hasWrf = Boolean(state.localJson?.wrf_forecast?.available && Array.isArray(state.localJson.wrf_forecast.precipitation) && state.localJson.wrf_forecast.precipitation.length > 0);
+        const hasWrf = Boolean(
+          state.localJson?.wrf_forecast?.available &&
+          Array.isArray(state.localJson.wrf_forecast.precipitation) &&
+          state.localJson.wrf_forecast.precipitation.some(v => typeof v === 'number')
+        );
         titleEl.textContent = hasWrf
           ? 'Lluvia local · Pucón (ECMWF + ICON + WRF-DMC)'
           : 'Lluvia local · Pucón (ECMWF + ICON)';
@@ -3100,6 +3149,7 @@
           <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed pt-1">
             Fuentes locales: Dirección Meteorológica de Chile (DMC) y <a href="https://www.redmeteo.cl/" target="_blank" rel="noopener noreferrer" class="underline hover:text-sky-600 dark:hover:text-sky-400">Red Meteorológica Aficionada de Chile (RedMeteo)</a>.
           </p>
+          ${buildOfflineStationsNote(stationsObj)}
         `;
       } else {
         subtitle.textContent = 'Listo para recibir datos reales desde GitHub Actions en cuanto configures DMC_USER y DMC_TOKEN.';
@@ -3126,7 +3176,33 @@
           <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
             <strong>Seguridad:</strong> tus credenciales DMC nunca se guardan en <code>index.html</code>; se configuran como <em>GitHub Secrets</em> para que el flujo automático actualice <code>data/pucon-local.json</code> cada 20 minutos.
           </p>
+          ${buildOfflineStationsNote(stationsObj)}
         `;
+      }
+    }
+
+    function buildOfflineStationsNote(stationsObj) {
+      const missingCodes = ['390046', '390941'].filter(c => !stationsObj[c] || !stationsObj[c].available);
+      if (missingCodes.length === 0) return '';
+      const labels = missingCodes.map(c => c === '390046' ? 'Loncoche, Pucón (390046)' : 'Pucón DGA (390941)').join(' y ');
+      return `<p class="text-[11px] text-amber-800 dark:text-amber-200/90 bg-amber-50/80 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-800/60 rounded-xl px-3 py-2 leading-relaxed">
+        <strong>Nota sobre estaciones sin datos en este momento:</strong> ${escapeHtml(labels)} no están entregando telemetría automática en tiempo real en el servicio <code>getDatosRecientesEma</code> de la DMC (la API devuelve <em>error</em> para esos códigos). Por ello, la tarjeta <strong>Sector Cordillera</strong> muestra estimaciones del modelo atmosférico local para esa altitud (444 m).
+      </p>`;
+    }
+
+    function renderLocalFooter() {
+      const consultDate = new Date().toLocaleDateString('es-CL', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+      const rmEl = document.getElementById('localCitationRedMeteo');
+      const dmcEl = document.getElementById('localCitationDmc');
+      if (rmEl) {
+        rmEl.innerHTML = `<strong class="text-slate-800 dark:text-slate-200">RedMeteo:</strong> Red Meteorológica Aficionada de Chile. (2019). <em>Sitio web RedMeteo. Red Ciudadana De Estaciones Meteorológicas</em>. Consultado el ${escapeHtml(consultDate)}, desde <a href="https://www.redmeteo.cl/" target="_blank" rel="noopener noreferrer" class="underline hover:text-sky-600 dark:hover:text-sky-400">https://www.redmeteo.cl/</a>`;
+      }
+      if (dmcEl) {
+        dmcEl.innerHTML = `<strong class="text-slate-800 dark:text-slate-200">DMC:</strong> Dirección Meteorológica de Chile (DMC), Subdirección de Climatología y Meteorología Aplicada. <em>Portal de Servicios Climáticos (Red de Estaciones Automáticas EMA y Modelo Regional WRF)</em>. Consultado el ${escapeHtml(consultDate)}, desde <a href="https://climatologia.meteochile.gob.cl/" target="_blank" rel="noopener noreferrer" class="underline hover:text-sky-600 dark:hover:text-sky-400">https://climatologia.meteochile.gob.cl/</a>`;
       }
     }
 
@@ -3137,6 +3213,7 @@
       renderLocalPrecordilleraKPIs();
       renderLocalChart();
       renderLocalValidation();
+      renderLocalFooter();
       refreshIcons();
     }
 
