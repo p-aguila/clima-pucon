@@ -528,6 +528,7 @@
           <span class="text-[11px] font-medium text-sky-700 dark:text-sky-300 shrink-0">SO → O → Centro → E</span>
         </div>
         <div id="basinCorridorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        <p id="basinCorridorNote" class="hidden mt-3 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed"></p>
       </section>
 
       <!-- C. Indicadores de Precordillera — Pucón -->
@@ -2829,6 +2830,19 @@
           </article>
         `;
       }).join('');
+
+      const noteEl = document.getElementById('basinCorridorNote');
+      if (noteEl) {
+        const cordilleraPoint = BASIN_POINTS.find(p => p.key === 'cordillera');
+        const cordilleraLive = cordilleraPoint ? getLiveStationForPoint(cordilleraPoint) : null;
+        if (!cordilleraLive) {
+          noteEl.innerHTML = 'Nota: como <strong>Loncoche, Pucón (390046)</strong> no emite telemetría EMA en tiempo real, la tarjeta <strong>Sector Cordillera</strong> muestra estimaciones del modelo atmosférico local para esa altitud (444 m).';
+          noteEl.classList.remove('hidden');
+        } else {
+          noteEl.textContent = '';
+          noteEl.classList.add('hidden');
+        }
+      }
     }
 
     const LOCAL_HORIZON_HOURS = 24;
@@ -3095,7 +3109,7 @@
       const subtitle = document.getElementById('localValidationSubtitle');
       const data = state.localJson;
       const stationsObj = data?.stations || {};
-      const allStations = Object.values(stationsObj);
+      const allStations = Object.values(stationsObj).sort((a, b) => Number(Boolean(b && b.available)) - Number(Boolean(a && a.available)));
       const anyLive = allStations.some(s => s && s.available);
 
       if (anyLive) {
@@ -3186,7 +3200,7 @@
       if (missingCodes.length === 0) return '';
       const labels = missingCodes.map(c => c === '390046' ? 'Loncoche, Pucón (390046)' : 'Pucón DGA (390941)').join(' y ');
       return `<p class="text-[11px] text-amber-800 dark:text-amber-200/90 bg-amber-50/80 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-800/60 rounded-xl px-3 py-2 leading-relaxed">
-        <strong>Nota sobre estaciones sin datos en este momento:</strong> ${escapeHtml(labels)} no están entregando telemetría automática en tiempo real en el servicio <code>getDatosRecientesEma</code> de la DMC (la API devuelve <em>error</em> para esos códigos). Por ello, la tarjeta <strong>Sector Cordillera</strong> muestra estimaciones del modelo atmosférico local para esa altitud (444 m).
+        <strong>Nota sobre estaciones sin datos en este momento:</strong> ${escapeHtml(labels)} no están entregando telemetría automática en tiempo real en el servicio <code>getDatosRecientesEma</code> de la DMC (la API devuelve <em>error</em> para esos códigos).
       </p>`;
     }
 
