@@ -58,6 +58,8 @@
   </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" integrity="sha384-ieG+IKD0d/ZPXyCBTMVAbqsQdns8QGJR/e26WMw7M4fkaI/rHcS/YIoi+ah9WGge" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css" integrity="sha384-b8ANgTJvdlAnWM5YGMpKn7Kodm+1k7NYNG9zdjTCcZcKatzYHwZ0RLdWarbJJVzU" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js" integrity="sha384-u5N8qJeJOO2iqNjIKTdl6KeKsEikMAmCUBPc6sC6uGpgL34aPJ4VgNhuhumedpEk" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -160,10 +162,76 @@
     }
 
     html {
-      overflow-x: hidden;
+      overflow-x: clip;
     }
     body {
-      overflow-x: hidden;
+      overflow-x: clip;
+    }
+
+    /* Dark mode filter for keyless OpenStreetMap tiles (skipped in Relieve/OpenTopoMap mode) */
+    .dark .stations-map-osm .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%) saturate(80%);
+    }
+
+    /* Leaflet stacking & dark theme integration */
+    .leaflet-container {
+      isolation: isolate;
+      z-index: 10;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    .dark .leaflet-popup-content-wrapper,
+    .dark .leaflet-popup-tip {
+      background: #111C33;
+      color: #F1F5F9;
+      border: 1px solid #1E2E4A;
+    }
+
+    .dark .leaflet-popup-close-button {
+      color: #94A3B8 !important;
+    }
+
+    .dark .leaflet-bar a {
+      background: #172542;
+      color: #E2E8F0;
+      border-bottom-color: #1E2E4A;
+    }
+
+    .dark .leaflet-bar a:hover {
+      background: #1E2E4A;
+      color: #FFFFFF;
+    }
+
+    .dark .leaflet-control-attribution {
+      background: rgba(11, 17, 32, 0.78) !important;
+      color: #94A3B8 !important;
+    }
+
+    .dark .leaflet-control-attribution a {
+      color: #38BDF8 !important;
+    }
+
+    .station-marker-dot {
+      position: relative;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.45);
+    }
+
+    .station-marker-rain::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 9999px;
+      border: 2px solid #0EA5E9;
+      animation: stationPulse 1.8s ease-out infinite;
+    }
+
+    @keyframes stationPulse {
+      0% { transform: scale(0.75); opacity: 0.9; }
+      100% { transform: scale(1.65); opacity: 0; }
     }
   </style>
 </head>
@@ -604,6 +672,81 @@
         <div id="localValidationBody" class="space-y-3"></div>
       </section>
 
+      <!-- E2. Mapa Open Source de Estaciones (Leaflet) -->
+      <section id="stationsMapSection" class="bg-fjord-card dark:bg-fjord-darkCard rounded-2xl p-4 sm:p-5 border border-fjord-border dark:border-fjord-darkBorder shadow-sm" aria-label="Mapa de estaciones meteorológicas en la cuenca de Pucón">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-3">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <div class="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="map-pin" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">Mapa de estaciones · Cuenca de Pucón</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Ubicación exacta de las 6 estaciones de monitoreo y el corredor habitual de frentes (SO → O → Centro → E).</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0 self-start sm:self-center">
+            <button id="toggleTopoBtn" type="button" class="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-fjord-border dark:border-fjord-darkBorder bg-slate-50 dark:bg-fjord-darkSurface text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition whitespace-nowrap">
+              <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+              <span>Relieve</span>
+            </button>
+            <button id="recenterMapBtn" type="button" class="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-fjord-border dark:border-fjord-darkBorder bg-slate-50 dark:bg-fjord-darkSurface text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition whitespace-nowrap">
+              <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+              <span>Centrar</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mb-2.5 text-[11px] text-slate-600 dark:text-slate-300">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-500 ring-2 ring-sky-200 dark:ring-sky-500/40"></span>Lloviendo</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Activa en vivo</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>Sin telemetría EMA</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-4 border-t-2 border-dashed border-sky-500"></span>Corredor de frentes</span>
+        </div>
+
+        <div id="stationsMap" class="h-80 sm:h-96 w-full rounded-2xl overflow-hidden border border-fjord-border dark:border-fjord-darkBorder bg-slate-100 dark:bg-fjord-darkSurface"></div>
+      </section>
+
+      <!-- E3. Mapa Animado de Frentes y Nubes (Windy oficial) -->
+      <section id="windyMapSection" class="bg-fjord-card dark:bg-fjord-darkCard rounded-2xl p-4 sm:p-5 border border-fjord-border dark:border-fjord-darkBorder shadow-sm" aria-label="Mapa animado de frentes de nubes y lluvia">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-3">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <div class="w-7 h-7 rounded-lg bg-sky-100 dark:bg-sky-500/20 flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="wind" class="w-4 h-4 text-sky-600 dark:text-sky-400"></i>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">Frentes de nubes y lluvia · Animación 12–24 h</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Pulsa <strong>Play</strong> en la barra inferior del mapa para animar la llegada de nubes y frentes hacia Pucón.</p>
+            </div>
+          </div>
+          <a id="windyExternalLink" href="https://www.windy.com/-39.282/-71.954?clouds,-39.282,-71.954,7" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-fjord-border dark:border-fjord-darkBorder bg-slate-50 dark:bg-fjord-darkSurface text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-slate-700 transition shrink-0 self-start sm:self-center whitespace-nowrap">
+            <span>Abrir en Windy</span>
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          </a>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+          <div class="grid grid-cols-4 sm:inline-flex gap-1.5 w-full sm:w-auto" role="group" aria-label="Capa del mapa Windy">
+            <button type="button" data-windy-overlay="clouds" class="windy-overlay-btn min-h-[34px] px-2.5 py-1.5 rounded-xl text-xs font-semibold text-center whitespace-nowrap transition">Nubes</button>
+            <button type="button" data-windy-overlay="rain" class="windy-overlay-btn min-h-[34px] px-2.5 py-1.5 rounded-xl text-xs font-semibold text-center whitespace-nowrap transition">Lluvia</button>
+            <button type="button" data-windy-overlay="wind" class="windy-overlay-btn min-h-[34px] px-2.5 py-1.5 rounded-xl text-xs font-semibold text-center whitespace-nowrap transition">Viento</button>
+            <button type="button" data-windy-overlay="pressure" class="windy-overlay-btn min-h-[34px] px-2.5 py-1.5 rounded-xl text-xs font-semibold text-center whitespace-nowrap transition">Presión</button>
+          </div>
+          <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-fjord-darkSurface border border-fjord-border dark:border-fjord-darkBorder self-start sm:self-auto" role="group" aria-label="Modelo del mapa Windy">
+            <button type="button" data-windy-product="ecmwf" class="windy-product-btn min-h-[28px] px-2.5 py-1 rounded-lg text-[11px] font-semibold transition whitespace-nowrap">ECMWF</button>
+            <button type="button" data-windy-product="icon" class="windy-product-btn min-h-[28px] px-2.5 py-1 rounded-lg text-[11px] font-semibold transition whitespace-nowrap">ICON</button>
+          </div>
+        </div>
+
+        <iframe
+          id="windyIframe"
+          title="Mapa animado de frentes de nubes y lluvia en Pucón (Windy)"
+          loading="lazy"
+          class="w-full h-[380px] sm:h-[440px] rounded-2xl border border-fjord-border dark:border-fjord-darkBorder bg-slate-100 dark:bg-fjord-darkSurface"
+          frameborder="0"
+          allowfullscreen
+        ></iframe>
+      </section>
+
       <!-- F. Chilean Regional Models Links -->
       <section class="bg-fjord-card dark:bg-fjord-darkCard rounded-2xl p-4 sm:p-5 border border-fjord-border dark:border-fjord-darkBorder shadow-sm">
         <div class="flex items-center gap-2 mb-2">
@@ -649,7 +792,7 @@
           <strong class="text-slate-800 dark:text-slate-200">DMC:</strong> Dirección Meteorológica de Chile (DMC), Subdirección de Climatología y Meteorología Aplicada. <em>Portal de Servicios Climáticos (Red de Estaciones Automáticas EMA y Modelo Regional WRF)</em>. Consultado desde <a href="https://climatologia.meteochile.gob.cl/" target="_blank" rel="noopener noreferrer" class="underline hover:text-sky-600 dark:hover:text-sky-400">https://climatologia.meteochile.gob.cl/</a>
         </p>
         <p class="text-[10px] text-slate-500 dark:text-slate-500 pt-1 border-t border-fjord-border/70 dark:border-fjord-darkBorder">
-          Estimaciones complementarias de cuenca e indicadores de precordillera (isoterma 0 °C, probabilidad de lluvia, presión, nubosidad baja y respaldo de Sector Cordillera): Open-Meteo (licencia CC BY 4.0) · Coordenadas fijas de Pucón (-39.2822, -71.9543).
+          Estimaciones complementarias de cuenca e indicadores de precordillera (isoterma 0 °C, probabilidad de lluvia, presión, nubosidad baja y respaldo de Sector Cordillera): Open-Meteo (licencia CC BY 4.0) · Mapa de estaciones: OpenStreetMap y OpenTopoMap (Leaflet) · Mapa animado de frentes: Windy.com · Coordenadas fijas de Pucón (-39.2822, -71.9543).
         </p>
       </footer>
     </div>
@@ -951,8 +1094,34 @@
       localJson: null,
       localCorridor: [],
       localPrec: null,
-      localPriorityModels: null
+      localPriorityModels: null,
+      mapTopoMode: false,
+      windyOverlay: 'clouds',
+      windyProduct: 'ecmwf',
+      windyInitialized: false
     };
+
+    const MAP_STATIONS = [
+      { code: 'RMCL0168', name: 'Loncoche', agency: 'RedMeteo', lat: -39.367, lon: -72.631, elev: '115 m', desc: 'Alerta temprana frente suroeste' },
+      { code: 'RMCL0186', name: 'Villarrica - Putue Alto', agency: 'RedMeteo', lat: -39.2442, lon: -72.303, elev: '250 m', desc: 'Ribera sur entre Villarrica y Pucón' },
+      { code: '390028', name: 'Villarrica', agency: 'DMC', lat: -39.279, lon: -72.226, elev: '393 m', desc: 'Ribera poniente del lago' },
+      { code: '390941', name: 'Pucón DGA', agency: 'DGA/DMC', lat: -39.277, lon: -71.976, elev: '230 m', desc: 'Estación pluviométrica comunal' },
+      { code: '390056', name: 'Pucón Aeródromo', agency: 'DMC', lat: -39.291, lon: -71.917, elev: '268 m', desc: 'Estación principal local' },
+      { code: '390046', name: 'Pucón, Cordillera', agency: 'DMC', lat: -39.356, lon: -71.768, elev: '444 m', desc: 'Sector cordillera hacia Curarrehue' }
+    ];
+
+    const CORRIDOR_POLYLINE_COORDS = [
+      [-39.367, -72.631],
+      [-39.2442, -72.303],
+      [-39.279, -72.226],
+      [-39.291, -71.917],
+      [-39.356, -71.768]
+    ];
+
+    let stationsMapInstance = null;
+    let stationsBaseLayer = null;
+    let stationsMarkersLayer = null;
+    let stationsBounds = null;
 
     const BASIN_POINTS = [
       {
@@ -992,7 +1161,7 @@
         key: 'cordillera',
         badge: '4 · Este',
         name: 'Sector Cordillera',
-        subtitle: 'Loncoche, Pucón / Curarrehue',
+        subtitle: 'Pucón, Cordillera / Curarrehue',
         elevLabel: '444 m',
         stationCodes: ['390046'],
         lat: -39.356,
@@ -1097,6 +1266,7 @@
       renderRainBarChart();
       if (state.activeTab === 'local') {
         renderLocalChart();
+        updateStationsMapBaseLayer();
       }
       refreshIcons();
     }
@@ -2730,7 +2900,7 @@
           level = 'watch';
           icon = 'cloud-drizzle';
           title = 'Lluvia concentrada en sector cordillerano';
-          summary = 'Se estima precipitación hacia Loncoche-Pucón / Curarrehue (444 m) con menor actividad en la ribera del lago.';
+          summary = 'Se estima precipitación hacia Pucón, Cordillera / Curarrehue (444 m) con menor actividad en la ribera del lago.';
         }
 
         badgeEl.textContent = 'Modelos de cuenca · pendiente sync DMC';
@@ -2836,7 +3006,7 @@
         const cordilleraPoint = BASIN_POINTS.find(p => p.key === 'cordillera');
         const cordilleraLive = cordilleraPoint ? getLiveStationForPoint(cordilleraPoint) : null;
         if (!cordilleraLive) {
-          noteEl.innerHTML = 'Nota: como <strong>Loncoche, Pucón (390046)</strong> no emite telemetría EMA en tiempo real, la tarjeta <strong>Sector Cordillera</strong> muestra estimaciones del modelo atmosférico local para esa altitud (444 m).';
+          noteEl.innerHTML = 'Nota: como <strong>Pucón, Cordillera (390046)</strong> no emite telemetría EMA en tiempo real, la tarjeta <strong>Sector Cordillera</strong> muestra estimaciones del modelo atmosférico local para esa altitud (444 m).';
           noteEl.classList.remove('hidden');
         } else {
           noteEl.textContent = '';
@@ -3128,13 +3298,14 @@
           const tempTxt = isOk && typeof s.temp_c === 'number' ? `${s.temp_c.toFixed(1)} °C` : '—';
           const rainTxt = isOk && typeof s.rain_recent_mm === 'number' ? `${s.rain_recent_mm.toFixed(1)} mm` : '—';
           const rainAccumTxt = isOk && typeof s.rain_6h_mm === 'number'
-            ? `${s.rain_6h_mm.toFixed(1)} mm`
+            ? `${s.rain_6h_mm.toFixed(1)} mm <span class="text-[10px] text-slate-400">(6h)</span>`
             : (isOk && typeof s.rain_24h_mm === 'number'
               ? `${s.rain_24h_mm.toFixed(1)} mm <span class="text-[10px] text-slate-400">(24h)</span>`
               : '—');
           const obsTime = isOk && s.observed_at_utc ? formatUtcToLocalTime(s.observed_at_utc) : 'Sin dato';
+          const displayName = s.code === '390046' ? 'Pucón, Cordillera' : s.name;
           return `<tr class="hover:bg-slate-50 dark:hover:bg-fjord-darkSurface">
-            <td class="py-2 px-3 font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">${escapeHtml(s.name)} <span class="text-[10px] text-slate-400">(${escapeHtml(s.code)})</span></td>
+            <td class="py-2 px-3 font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">${escapeHtml(displayName)} <span class="text-[10px] text-slate-400">(${escapeHtml(s.code)})</span></td>
             <td class="py-2 px-2.5 text-center whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${isOk ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}">${escapeHtml(s.agency || 'DMC')}</span></td>
             <td class="py-2 px-2.5 text-right tabular-nums text-slate-700 dark:text-slate-200 whitespace-nowrap">${tempTxt}</td>
             <td class="py-2 px-2.5 text-right tabular-nums text-slate-700 dark:text-slate-200 whitespace-nowrap">${rainTxt}</td>
@@ -3153,7 +3324,7 @@
                   <th class="py-2 px-2.5 text-center">Red</th>
                   <th class="py-2 px-2.5 text-right">Temp.</th>
                   <th class="py-2 px-2.5 text-right">Lluvia</th>
-                  <th class="py-2 px-2.5 text-right">6 h / 24 h</th>
+                  <th class="py-2 px-2.5 text-right whitespace-nowrap">Lluvia acum.</th>
                   <th class="py-2 px-3 text-right">Hora</th>
                 </tr>
               </thead>
@@ -3170,7 +3341,7 @@
         const stationCards = [
           { code: '390056', name: 'Pucón Aeródromo', agency: 'DMC', meta: '268 m · Estación principal' },
           { code: '390028', name: 'Villarrica', agency: 'DMC', meta: '393 m · Aguas arriba (oeste)' },
-          { code: '390046', name: 'Loncoche, Pucón', agency: 'DMC', meta: '444 m · Sector cordillera' },
+          { code: '390046', name: 'Pucón, Cordillera', agency: 'DMC', meta: '444 m · Sector cordillera' },
           { code: '390941', name: 'Pucón DGA', agency: 'DGA/DMC', meta: '230 m · Pluviométrica' },
           { code: 'RMCL0186', name: 'Putue Alto', agency: 'RedMeteo', meta: '250 m · Opcional por correo' },
           { code: 'RMCL0168', name: 'Loncoche', agency: 'RedMeteo', meta: '115 m · Opcional por correo' }
@@ -3198,7 +3369,7 @@
     function buildOfflineStationsNote(stationsObj) {
       const missingCodes = ['390046', '390941'].filter(c => !stationsObj[c] || !stationsObj[c].available);
       if (missingCodes.length === 0) return '';
-      const labels = missingCodes.map(c => c === '390046' ? 'Loncoche, Pucón (390046)' : 'Pucón DGA (390941)').join(' y ');
+      const labels = missingCodes.map(c => c === '390046' ? 'Pucón, Cordillera (390046)' : 'Pucón DGA (390941)').join(' y ');
       return `<p class="text-[11px] text-amber-800 dark:text-amber-200/90 bg-amber-50/80 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-800/60 rounded-xl px-3 py-2 leading-relaxed">
         <strong>Nota sobre estaciones sin datos en este momento:</strong> ${escapeHtml(labels)} no están entregando telemetría automática en tiempo real en el servicio <code>getDatosRecientesEma</code> de la DMC (la API devuelve <em>error</em> para esos códigos).
       </p>`;
@@ -3220,6 +3391,179 @@
       }
     }
 
+    function getTileConfig() {
+      if (state.mapTopoMode) {
+        return {
+          url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+          options: {
+            maxZoom: 17,
+            attribution: '&copy; OpenStreetMap &copy; OpenTopoMap'
+          }
+        };
+      }
+      return {
+        url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        options: {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap contributors'
+        }
+      };
+    }
+
+    function updateTopoButton() {
+      const btn = document.getElementById('toggleTopoBtn');
+      if (!btn) return;
+      btn.className = state.mapTopoMode
+        ? 'inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-sky-600 dark:border-sky-400 bg-sky-600 dark:bg-sky-500 text-white transition whitespace-nowrap'
+        : 'inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-fjord-border dark:border-fjord-darkBorder bg-slate-50 dark:bg-fjord-darkSurface text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition whitespace-nowrap';
+    }
+
+    function updateStationsMapBaseLayer() {
+      if (!stationsMapInstance || !window.L) return;
+      if (stationsBaseLayer) {
+        stationsMapInstance.removeLayer(stationsBaseLayer);
+      }
+      const mapEl = document.getElementById('stationsMap');
+      if (mapEl) {
+        mapEl.classList.toggle('stations-map-osm', !state.mapTopoMode);
+      }
+      const cfg = getTileConfig();
+      stationsBaseLayer = L.tileLayer(cfg.url, cfg.options).addTo(stationsMapInstance);
+      updateTopoButton();
+    }
+
+    function initOrUpdateStationsMap() {
+      if (state.activeTab !== 'local' || !window.L) return;
+      const mapEl = document.getElementById('stationsMap');
+      if (!mapEl) return;
+
+      if (!stationsMapInstance) {
+        stationsMapInstance = L.map(mapEl, {
+          scrollWheelZoom: false,
+          zoomControl: true
+        });
+        updateStationsMapBaseLayer();
+
+        // Línea punteada del corredor habitual de frentes
+        L.polyline(CORRIDOR_POLYLINE_COORDS, {
+          color: '#0EA5E9',
+          weight: 2.5,
+          opacity: 0.78,
+          dashArray: '6, 6'
+        }).addTo(stationsMapInstance);
+
+        stationsMarkersLayer = L.layerGroup().addTo(stationsMapInstance);
+        stationsBounds = L.latLngBounds(MAP_STATIONS.map(s => [s.lat, s.lon]));
+        stationsMapInstance.fitBounds(stationsBounds, { padding: [30, 30] });
+      } else {
+        updateStationsMapBaseLayer();
+      }
+
+      if (stationsMarkersLayer) {
+        stationsMarkersLayer.clearLayers();
+        const liveMap = state.localJson?.stations || {};
+        const cordilleraModel = state.localCorridor[3]?.current || null;
+
+        for (const st of MAP_STATIONS) {
+          const live = liveMap[st.code];
+          const isAvailable = Boolean(live && live.available);
+          const isRainingNow = isAvailable && typeof live.rain_recent_mm === 'number' && live.rain_recent_mm > 0.1;
+
+          const bgColor = isRainingNow ? '#0EA5E9' : isAvailable ? '#10B981' : '#94A3B8';
+          const extraClass = isRainingNow ? ' station-marker-rain' : '';
+
+          const icon = L.divIcon({
+            className: '',
+            html: `<div class="station-marker-dot${extraClass}" style="background:${bgColor}"></div>`,
+            iconSize: [18, 18],
+            iconAnchor: [9, 9],
+            popupAnchor: [0, -10]
+          });
+
+          let detailsHtml = '';
+          if (isAvailable) {
+            const tempTxt = typeof live.temp_c === 'number' ? `${live.temp_c.toFixed(1)} °C` : '—';
+            const rainTxt = typeof live.rain_recent_mm === 'number' ? `${live.rain_recent_mm.toFixed(1)} mm` : '—';
+            const accumTxt = typeof live.rain_6h_mm === 'number'
+              ? `${live.rain_6h_mm.toFixed(1)} mm (6h)`
+              : (typeof live.rain_24h_mm === 'number' ? `${live.rain_24h_mm.toFixed(1)} mm (24h)` : '—');
+            const windTxt = typeof live.wind_kmh === 'number'
+              ? `${degToCompass(live.wind_dir_deg)} · ${Math.round(live.wind_kmh)} km/h`
+              : '—';
+            const obsTime = live.observed_at_utc ? formatUtcToLocalTime(live.observed_at_utc) : '—';
+            detailsHtml = `
+              <div style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:11px;">
+                <div><strong>Temp:</strong> ${escapeHtml(tempTxt)}</div>
+                <div><strong>Lluvia:</strong> ${escapeHtml(rainTxt)}</div>
+                <div><strong>Acum:</strong> ${escapeHtml(accumTxt)}</div>
+                <div><strong>Viento:</strong> ${escapeHtml(windTxt)}</div>
+              </div>
+              <p style="margin:6px 0 0;font-size:10px;opacity:.75;">Última lectura: ${escapeHtml(obsTime)} · Estado: ${isRainingNow ? 'Lloviendo' : 'Activa'}</p>
+            `;
+          } else {
+            const modelFallback = st.code === '390046' && cordilleraModel && typeof cordilleraModel.temperature_2m === 'number'
+              ? `<p style="margin:4px 0 0;font-size:11px;"><strong>Modelo local:</strong> ${cordilleraModel.temperature_2m.toFixed(1)} °C · ${typeof cordilleraModel.precipitation === 'number' ? cordilleraModel.precipitation.toFixed(1) : '0.0'} mm/h</p>`
+              : '';
+            detailsHtml = `
+              <p style="margin:6px 0 0;font-size:11px;opacity:.85;">Sin telemetría EMA en tiempo real en este momento.</p>
+              ${modelFallback}
+            `;
+          }
+
+          const popupHtml = `
+            <div style="min-width:190px;font-family:Inter,sans-serif;line-height:1.35;">
+              <p style="margin:0;font-size:12px;font-weight:700;">${escapeHtml(st.name)} <span style="font-weight:500;opacity:.7;">(${escapeHtml(st.code)})</span></p>
+              <p style="margin:2px 0 0;font-size:10px;opacity:.8;">${escapeHtml(st.agency)} · ${escapeHtml(st.elev)} · ${escapeHtml(st.desc)}</p>
+              ${detailsHtml}
+            </div>
+          `;
+
+          L.marker([st.lat, st.lon], { icon })
+            .bindPopup(popupHtml)
+            .addTo(stationsMarkersLayer);
+        }
+      }
+
+      setTimeout(() => {
+        if (stationsMapInstance) {
+          stationsMapInstance.invalidateSize();
+        }
+      }, 120);
+    }
+
+    function updateWindyControls() {
+      document.querySelectorAll('.windy-overlay-btn').forEach(btn => {
+        const active = btn.getAttribute('data-windy-overlay') === state.windyOverlay;
+        btn.className = active
+          ? 'windy-overlay-btn min-h-[34px] px-2.5 py-1.5 rounded-xl text-xs font-semibold text-center whitespace-nowrap transition bg-slate-900 dark:bg-sky-500 text-white shadow-sm'
+          : 'windy-overlay-btn min-h-[34px] px-2.5 py-1.5 rounded-xl text-xs font-semibold text-center whitespace-nowrap transition bg-slate-100 dark:bg-fjord-darkSurface text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+      });
+      document.querySelectorAll('.windy-product-btn').forEach(btn => {
+        const active = btn.getAttribute('data-windy-product') === state.windyProduct;
+        btn.className = active
+          ? 'windy-product-btn min-h-[28px] px-2.5 py-1 rounded-lg text-[11px] font-semibold transition whitespace-nowrap bg-white dark:bg-fjord-darkCard text-slate-900 dark:text-sky-300 shadow-sm'
+          : 'windy-product-btn min-h-[28px] px-2.5 py-1 rounded-lg text-[11px] font-semibold transition whitespace-nowrap text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+      });
+    }
+
+    function updateWindyIframe(force = false) {
+      updateWindyControls();
+      if (state.activeTab !== 'local' && !force) return;
+      const iframe = document.getElementById('windyIframe');
+      const extLink = document.getElementById('windyExternalLink');
+      if (!iframe) return;
+      const overlay = encodeURIComponent(state.windyOverlay);
+      const product = encodeURIComponent(state.windyProduct);
+      const targetSrc = `https://embed.windy.com/embed2.html?lat=-39.282&lon=-71.954&detailLat=-39.282&detailLon=-71.954&zoom=7&level=surface&overlay=${overlay}&product=${product}&menu=&message=true&marker=true&calendar=now&pressure=true&type=map&location=coordinates&detail=&metricWind=km%2Fh&metricTemp=%C2%B0C&radarRange=-1`;
+      if (iframe.getAttribute('src') !== targetSrc) {
+        iframe.setAttribute('src', targetSrc);
+      }
+      if (extLink) {
+        extLink.setAttribute('href', `https://www.windy.com/-39.282/-71.954?${overlay},-39.282,-71.954,7`);
+      }
+      state.windyInitialized = true;
+    }
+
     function renderLocalView() {
       updateLocalTabDot();
       renderLocalAlert();
@@ -3227,11 +3571,42 @@
       renderLocalPrecordilleraKPIs();
       renderLocalChart();
       renderLocalValidation();
+      initOrUpdateStationsMap();
+      updateWindyIframe();
       renderLocalFooter();
       refreshIcons();
     }
 
     // Event Listeners
+    document.getElementById('toggleTopoBtn').addEventListener('click', () => {
+      state.mapTopoMode = !state.mapTopoMode;
+      updateStationsMapBaseLayer();
+    });
+
+    document.getElementById('recenterMapBtn').addEventListener('click', () => {
+      if (stationsMapInstance && stationsBounds) {
+        stationsMapInstance.fitBounds(stationsBounds, { padding: [30, 30] });
+      }
+    });
+
+    document.querySelectorAll('.windy-overlay-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const overlay = btn.getAttribute('data-windy-overlay');
+        if (!overlay || overlay === state.windyOverlay) return;
+        state.windyOverlay = overlay;
+        updateWindyIframe(true);
+      });
+    });
+
+    document.querySelectorAll('.windy-product-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const product = btn.getAttribute('data-windy-product');
+        if (!product || product === state.windyProduct) return;
+        state.windyProduct = product;
+        updateWindyIframe(true);
+      });
+    });
+
     document.getElementById('tabGlobalBtn').addEventListener('click', () => setActiveAppTab('global'));
     document.getElementById('tabLocalBtn').addEventListener('click', () => setActiveAppTab('local'));
 

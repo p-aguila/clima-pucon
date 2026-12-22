@@ -44,7 +44,7 @@ DMC_STATIONS: Dict[str, Dict[str, Any]] = {
     },
     "390046": {
         "code": "390046",
-        "name": "Loncoche, Pucón",
+        "name": "Pucón, Cordillera",
         "agency": "DMC",
         "role": "east_mountain",
         "lat": -39.356,
@@ -736,7 +736,7 @@ def compute_basin_alert(stations: Dict[str, Dict[str, Any]], has_live_station: b
         return {
             "level": "watch",
             "title": "Precipitación en sector cordillerano",
-            "summary": "Lluvia detectada en Loncoche, Pucón (444 m, hacia Curarrehue).",
+            "summary": "Lluvia detectada en Pucón, Cordillera (444 m, hacia Curarrehue).",
             "source": alert_source,
         }
 
