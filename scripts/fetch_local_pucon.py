@@ -566,7 +566,7 @@ def fetch_redmeteo_stations(api_url: str) -> Tuple[Dict[str, Dict[str, Any]], in
         matched = None
         for row in items:
             row_code = str(
-                pick_first(row, ("codigo", "id", "station_id", "estacion", "code", "identificador")) or ""
+                pick_first(row, ("id_estacion", "codigo", "id", "station_id", "estacion", "code", "identificador")) or ""
             ).strip().upper()
             if row_code == code:
                 matched = row
@@ -575,21 +575,28 @@ def fetch_redmeteo_stations(api_url: str) -> Tuple[Dict[str, Dict[str, Any]], in
             out[code] = {**meta, "available": False, "error": "Estación no encontrada en respuesta"}
             continue
 
-        ts = parse_timestamp(pick_first(matched, ("fecha", "timestamp", "momento", "updated_at", "ultima_lectura")))
+        ts = parse_timestamp(pick_first(matched, ("fecha_hora", "fecha", "timestamp", "momento", "updated_at", "ultima_lectura")))
+        wind_ms = parse_number(pick_first(matched, ("velocidad_viento", "viento", "wind_speed", "wind")))
+        gust_ms = parse_number(pick_first(matched, ("racha_viento", "gust", "rafaga")))
+        wind_kmh = round(wind_ms * 3.6, 1) if wind_ms is not None else None
+        gust_kmh = round(gust_ms * 3.6, 1) if gust_ms is not None else None
+        rain_recent = parse_number(pick_first(matched, ("tasalluvia", "precipitacion", "lluvia_hora", "rain_rate", "rain")))
+        rain_daily = parse_number(pick_first(matched, ("lluviadiaria", "lluvia_dia", "rain_daily", "agua_caida_24h", "lluvia_24h")))
+        qc_val = matched.get("QC")
+
         out[code] = {
             **meta,
             "available": True,
             "observed_at_utc": ts.replace(microsecond=0).isoformat().replace("+00:00", "Z") if ts else None,
             "temp_c": parse_number(pick_first(matched, ("temperatura", "temp", "temp_c", "temperature"))),
             "humidity_pct": parse_number(pick_first(matched, ("humedad", "humidity", "hr"))),
-            "wind_kmh": parse_number(
-                pick_first(matched, ("viento", "wind_speed", "velocidad_viento", "wind")),
-                allow_kt_to_kmh=True,
-            ),
+            "wind_kmh": wind_kmh,
+            "gust_kmh": gust_kmh,
             "wind_dir_deg": parse_number(pick_first(matched, ("direccion_viento", "wind_dir", "direccion"))),
-            "pressure_hpa": parse_number(pick_first(matched, ("presion", "pressure", "bar"))),
-            "rain_recent_mm": parse_number(pick_first(matched, ("lluvia_hora", "rain_rate", "precipitacion", "rain"))),
-            "rain_24h_mm": parse_number(pick_first(matched, ("lluvia_dia", "rain_daily", "agua_caida_24h", "lluvia_24h"))),
+            "pressure_hpa": parse_number(pick_first(matched, ("presion", "presion_absoluta", "pressure", "bar"))),
+            "rain_recent_mm": rain_recent,
+            "rain_24h_mm": rain_daily,
+            "qc": qc_val,
         }
         ok_count += 1
 
@@ -699,6 +706,10 @@ def compute_basin_alert(stations: Dict[str, Dict[str, Any]], has_live_station: b
             "source": "pending",
         }
 
+    dmc_live = any(s and s.get("available") for c, s in stations.items() if c in DMC_STATIONS)
+    rm_live = any(s and s.get("available") for c, s in stations.items() if c in REDMETEO_TARGETS)
+    alert_source = "dmc+redmeteo" if (dmc_live and rm_live) else ("dmc" if dmc_live else "redmeteo")
+
     pucon_active = [stations.get(c) for c in ("390056", "390941") if is_raining(stations.get(c))]
     if pucon_active:
         names = ", ".join(s["name"] for s in pucon_active if s)
@@ -706,7 +717,7 @@ def compute_basin_alert(stations: Dict[str, Dict[str, Any]], has_live_station: b
             "level": "active",
             "title": "Lluvia activa en Pucón",
             "summary": f"Precipitación registrada en {names}.",
-            "source": "dmc",
+            "source": alert_source,
         }
 
     upstream_codes = ("390028", "RMCL0186", "RMCL0168")
@@ -717,7 +728,7 @@ def compute_basin_alert(stations: Dict[str, Dict[str, Any]], has_live_station: b
             "level": "watch",
             "title": "Lluvia detectada aguas arriba",
             "summary": f"Se registra precipitación en {names}: posible aproximación hacia Pucón.",
-            "source": "dmc",
+            "source": alert_source,
         }
 
     east_st = stations.get("390046")
@@ -726,14 +737,14 @@ def compute_basin_alert(stations: Dict[str, Dict[str, Any]], has_live_station: b
             "level": "watch",
             "title": "Precipitación en sector cordillerano",
             "summary": "Lluvia detectada en Loncoche, Pucón (444 m, hacia Curarrehue).",
-            "source": "dmc",
+            "source": alert_source,
         }
 
     return {
         "level": "none",
         "title": "Sin lluvia en estaciones de la cuenca",
         "summary": "No se detectan precipitaciones recientes en las estaciones activas monitoreadas.",
-        "source": "dmc",
+        "source": alert_source,
     }
 
 
@@ -759,7 +770,7 @@ def main() -> int:
         qs = urllib.parse.urlencode({"usuario": dmc_user, "token": dmc_token})
         for code, meta in DMC_STATIONS.items():
             url = f"https://climatologia.meteochile.gob.cl/application/servicios/getDatosRecientesEma/{code}?{qs}"
-            payload, err, ssl_relaxed = fetch_json_safe(url, timeout=20, allow_dmc_ssl_fallback=True)
+            payload, err, ssl_relaxed = fetch_json_safe(url, timeout=30, allow_dmc_ssl_fallback=True)
             ssl_relaxed_any = ssl_relaxed_any or ssl_relaxed
             if err or payload is None:
                 err_clean = redact_secrets(err or "respuesta vacía")
@@ -792,7 +803,7 @@ def main() -> int:
         else:
             qs = urllib.parse.urlencode({"usuario": dmc_user, "token": dmc_token})
             target_wrf_url = f"https://climatologia.meteochile.gob.cl/application/serviciosb/getDatosModelo/390056?{qs}"
-        wrf_payload, wrf_err, wrf_ssl = fetch_json_safe(target_wrf_url, timeout=20, allow_dmc_ssl_fallback=True)
+        wrf_payload, wrf_err, wrf_ssl = fetch_json_safe(target_wrf_url, timeout=30, allow_dmc_ssl_fallback=True)
         ssl_relaxed_any = ssl_relaxed_any or wrf_ssl
         if wrf_err or wrf_payload is None:
             wrf_note = f"WRF-DMC no disponible: {redact_secrets(wrf_err or 'sin datos')}"

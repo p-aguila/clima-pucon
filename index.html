@@ -2651,7 +2651,10 @@
         title = state.localJson.alert.title || title;
         summary = state.localJson.alert.summary || summary;
         icon = level === 'active' ? 'cloud-rain' : level === 'watch' ? 'alert-triangle' : 'check-circle-2';
-        badgeEl.textContent = `Estaciones en vivo (${dmcOk} DMC${rmOk > 0 ? ` · ${rmOk} RM` : ''})`;
+        const badgeParts = [];
+        if (dmcOk > 0) badgeParts.push(`${dmcOk} DMC`);
+        if (rmOk > 0) badgeParts.push(`${rmOk} RedMeteo`);
+        badgeEl.textContent = `Estaciones en vivo (${badgeParts.join(' · ')})`;
         badgeEl.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300';
       } else {
         // Evaluación en vivo con los 4 puntos de la cuenca (ECMWF/ICON vía Open-Meteo)
@@ -3048,7 +3051,9 @@
 
       if (anyLive) {
         const val = data.validation || {};
-        subtitle.textContent = data.sources?.dmc_ema?.note || 'Datos oficiales sincronizados automáticamente vía GitHub Actions.';
+        const dmcNote = data.sources?.dmc_ema?.ok_count > 0 ? data.sources.dmc_ema.note : '';
+        const rmNote = data.sources?.redmeteo?.ok_count > 0 ? data.sources.redmeteo.note : '';
+        subtitle.textContent = [dmcNote, rmNote].filter(Boolean).join(' · ') || 'Datos sincronizados automáticamente vía GitHub Actions.';
         const validationBanner = val.available
           ? `<div class="rounded-2xl p-3 bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-xs text-slate-700 dark:text-slate-200">
               <strong class="text-emerald-800 dark:text-emerald-200">Validación Pucón (390056 vs. ECMWF/ICON):</strong> ${escapeHtml(val.summary || '')}
@@ -3059,14 +3064,18 @@
           const isOk = Boolean(s.available);
           const tempTxt = isOk && typeof s.temp_c === 'number' ? `${s.temp_c.toFixed(1)} °C` : '—';
           const rainTxt = isOk && typeof s.rain_recent_mm === 'number' ? `${s.rain_recent_mm.toFixed(1)} mm` : '—';
-          const rain6Txt = isOk && typeof s.rain_6h_mm === 'number' ? `${s.rain_6h_mm.toFixed(1)} mm` : '—';
+          const rainAccumTxt = isOk && typeof s.rain_6h_mm === 'number'
+            ? `${s.rain_6h_mm.toFixed(1)} mm`
+            : (isOk && typeof s.rain_24h_mm === 'number'
+              ? `${s.rain_24h_mm.toFixed(1)} mm <span class="text-[10px] text-slate-400">(24h)</span>`
+              : '—');
           const obsTime = isOk && s.observed_at_utc ? formatUtcToLocalTime(s.observed_at_utc) : 'Sin dato';
           return `<tr class="hover:bg-slate-50 dark:hover:bg-fjord-darkSurface">
             <td class="py-2 px-3 font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">${escapeHtml(s.name)} <span class="text-[10px] text-slate-400">(${escapeHtml(s.code)})</span></td>
             <td class="py-2 px-2.5 text-center whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${isOk ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}">${escapeHtml(s.agency || 'DMC')}</span></td>
             <td class="py-2 px-2.5 text-right tabular-nums text-slate-700 dark:text-slate-200 whitespace-nowrap">${tempTxt}</td>
             <td class="py-2 px-2.5 text-right tabular-nums text-slate-700 dark:text-slate-200 whitespace-nowrap">${rainTxt}</td>
-            <td class="py-2 px-2.5 text-right tabular-nums text-slate-700 dark:text-slate-200 whitespace-nowrap">${rain6Txt}</td>
+            <td class="py-2 px-2.5 text-right tabular-nums text-slate-700 dark:text-slate-200 whitespace-nowrap">${rainAccumTxt}</td>
             <td class="py-2 px-3 text-right text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">${escapeHtml(obsTime)}</td>
           </tr>`;
         }).join('');
@@ -3081,13 +3090,16 @@
                   <th class="py-2 px-2.5 text-center">Red</th>
                   <th class="py-2 px-2.5 text-right">Temp.</th>
                   <th class="py-2 px-2.5 text-right">Lluvia</th>
-                  <th class="py-2 px-2.5 text-right">6 h</th>
+                  <th class="py-2 px-2.5 text-right">6 h / 24 h</th>
                   <th class="py-2 px-3 text-right">Hora</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 dark:divide-fjord-darkBorder">${rows}</tbody>
             </table>
           </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed pt-1">
+            Fuentes locales: Dirección Meteorológica de Chile (DMC) y <a href="https://www.redmeteo.cl/" target="_blank" rel="noopener noreferrer" class="underline hover:text-sky-600 dark:hover:text-sky-400">Red Meteorológica Aficionada de Chile (RedMeteo)</a>.
+          </p>
         `;
       } else {
         subtitle.textContent = 'Listo para recibir datos reales desde GitHub Actions en cuanto configures DMC_USER y DMC_TOKEN.';
