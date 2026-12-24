@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-24T17:08:26Z",
+  "generated_at_utc": "2026-12-24T22:03:26Z",
   "status": "partial",
   "sources": {
     "dmc_ema": {
@@ -38,17 +38,17 @@
       "elevation_m": 268,
       "dmc_station_name": "Pucón Aeródromo",
       "available": true,
-      "observed_at_utc": "2026-12-24T16:45:00Z",
-      "records_count": 700,
-      "temp_c": 17.5,
-      "humidity_pct": 70.0,
-      "wind_kmh": 4.63,
-      "wind_dir_deg": 296.0,
-      "pressure_hpa": 1013.0,
+      "observed_at_utc": "2026-12-24T21:45:00Z",
+      "records_count": 705,
+      "temp_c": 14.0,
+      "humidity_pct": 90.0,
+      "wind_kmh": 1.85,
+      "wind_dir_deg": 163.0,
+      "pressure_hpa": 1012.8,
       "rain_recent_mm": 0.0,
-      "rain_3h_mm": 1.4,
-      "rain_6h_mm": 1.5,
-      "rain_24h_mm": 1.5
+      "rain_3h_mm": 13.7,
+      "rain_6h_mm": 13.7,
+      "rain_24h_mm": 15.8
     },
     "390028": {
       "code": "390028",
@@ -60,17 +60,17 @@
       "elevation_m": 393,
       "dmc_station_name": "Villarrica",
       "available": true,
-      "observed_at_utc": "2026-12-24T16:45:00Z",
-      "records_count": 700,
-      "temp_c": 17.2,
-      "humidity_pct": 63.0,
-      "wind_kmh": 9.82,
-      "wind_dir_deg": 295.0,
-      "pressure_hpa": 1014.8,
+      "observed_at_utc": "2026-12-24T21:45:00Z",
+      "records_count": 705,
+      "temp_c": 15.7,
+      "humidity_pct": 84.0,
+      "wind_kmh": 10.56,
+      "wind_dir_deg": 345.0,
+      "pressure_hpa": 1014.5,
       "rain_recent_mm": 0.0,
-      "rain_3h_mm": 3.0,
-      "rain_6h_mm": 3.1,
-      "rain_24h_mm": 3.1
+      "rain_3h_mm": 10.3,
+      "rain_6h_mm": 10.3,
+      "rain_24h_mm": 13.4
     },
     "390046": {
       "code": "390046",
@@ -103,15 +103,15 @@
       "lon": -72.303,
       "elevation_m": 250,
       "available": true,
-      "observed_at_utc": "2026-12-24T16:58:53Z",
-      "temp_c": 14.7,
-      "humidity_pct": 92.0,
+      "observed_at_utc": "2026-12-24T21:58:52Z",
+      "temp_c": 16.9,
+      "humidity_pct": 79.0,
       "wind_kmh": 2.9,
-      "gust_kmh": 5.4,
-      "wind_dir_deg": 345.0,
-      "pressure_hpa": 1014.87,
-      "rain_recent_mm": 4.2,
-      "rain_24h_mm": 4.2,
+      "gust_kmh": 6.5,
+      "wind_dir_deg": 245.0,
+      "pressure_hpa": 1013.2,
+      "rain_recent_mm": 7.8,
+      "rain_24h_mm": 7.8,
       "qc": 0
     },
     "RMCL0168": {
@@ -123,13 +123,13 @@
       "lon": -72.631,
       "elevation_m": 115,
       "available": true,
-      "observed_at_utc": "2026-12-24T16:57:00Z",
-      "temp_c": 19.1,
-      "humidity_pct": 70.0,
-      "wind_kmh": 18.0,
-      "gust_kmh": 22.7,
+      "observed_at_utc": "2026-12-24T21:57:00Z",
+      "temp_c": 18.6,
+      "humidity_pct": 65.0,
+      "wind_kmh": 11.5,
+      "gust_kmh": 19.1,
       "wind_dir_deg": 135.0,
-      "pressure_hpa": 1013.88,
+      "pressure_hpa": 1012.87,
       "rain_recent_mm": 14.5,
       "rain_24h_mm": 14.5,
       "qc": 0
@@ -138,11 +138,6 @@
   "wrf_forecast": {
     "available": true,
     "times": [
-      "2026-12-24T18:00",
-      "2026-12-24T19:00",
-      "2026-12-24T20:00",
-      "2026-12-24T21:00",
-      "2026-12-24T22:00",
       "2026-12-24T23:00",
       "2026-12-25T00:00",
       "2026-12-25T01:00",
@@ -209,14 +204,14 @@
       "2026-12-27T14:00",
       "2026-12-27T15:00",
       "2026-12-27T16:00",
-      "2026-12-27T17:00"
+      "2026-12-27T17:00",
+      "2026-12-27T18:00",
+      "2026-12-27T19:00",
+      "2026-12-27T20:00",
+      "2026-12-27T21:00",
+      "2026-12-27T22:00"
     ],
     "temperature_2m": [
-      22.76,
-      23.2,
-      22.77,
-      21.65,
-      20.09,
       18.62,
       17.62,
       16.53,
@@ -283,7 +278,12 @@
       24.9,
       26.9,
       26.93,
-      28.07
+      28.07,
+      29.04,
+      28.83,
+      28.02,
+      26.46,
+      25.01
     ],
     "precipitation": [
       null,
@@ -360,11 +360,6 @@
       null
     ],
     "wind_speed_10m": [
-      115.35,
-      120.4,
-      122.33,
-      125.73,
-      127.65,
       125.69,
       124.52,
       124.19,
@@ -431,16 +426,21 @@
       77.81,
       70.48,
       62.53,
-      56.06
+      56.06,
+      54.87,
+      51.3,
+      51.74,
+      53.03,
+      51.26
     ]
   },
   "validation": {
     "available": true,
-    "observed_temp": 17.5,
+    "observed_temp": 14.0,
     "forecast_temp": 14.7,
-    "temp_bias": 2.8,
-    "observed_rain_6h": 1.5,
-    "forecast_rain_6h": 8.3,
-    "summary": "Temperatura real 17.5 °C vs. ECMWF/ICON 14.7 °C (+2.8 °C). Lluvia observada últimas 6 h: 1.5 mm vs. próximas 6 h estimadas: 8.3 mm."
+    "temp_bias": -0.7,
+    "observed_rain_6h": 13.7,
+    "forecast_rain_6h": 3.8,
+    "summary": "Temperatura real 14.0 °C vs. ECMWF/ICON 14.7 °C (-0.7 °C). Lluvia observada últimas 6 h: 13.7 mm vs. próximas 6 h estimadas: 3.8 mm."
   }
 }
